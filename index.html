@@ -1,0 +1,2434 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090B" />
+  <meta name="description" content="שאלון השלכתי של 7 שאלות עם ניתוח אישי להתבוננות." />
+  <title>פנימה</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&family=Heebo:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="./config.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #09090B;
+      --card: #121215;
+      --card-2: #18181D;
+      --line: #27272a;
+      --text: #F4F4F5;
+      --muted: #a1a1aa;
+      --gold: #D4AF5A;
+      --gold-2: #E5C67A;
+      --gold-3: #B8913F;
+      --danger: #fb7185;
+      --ok: #34d399;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      min-height: 100%;
+      min-height: 100dvh;
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Heebo, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body.ambient-bg {
+      background:
+        radial-gradient(circle at 15% 15%, rgba(212, 175, 90, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(161, 134, 75, 0.06) 0%, transparent 45%),
+        var(--bg);
+    }
+
+    .app-shell {
+      min-height: 100dvh;
+      width: min(100%, 36rem);
+      margin: 0 auto;
+      padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    input, textarea, select, button { font: inherit; }
+    input, textarea, select { font-size: 16px !important; }
+
+    h1, h2, h3, .serif { font-family: "Frank Ruhl Libre", serif; }
+
+    .screen-fade { animation: fadeSlideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .screen-fade, .spin, .ping { animation: none !important; }
+    }
+
+    .stack { display: flex; flex-direction: column; gap: 1.15rem; padding: 1rem 0; }
+    .center { text-align: center; }
+    .muted { color: var(--muted); }
+    .small { font-size: 0.8rem; line-height: 1.5; }
+    .tiny { font-size: 0.72rem; color: #71717a; }
+
+    .badge {
+      display: inline-block;
+      border: 1px solid rgba(212, 175, 90, 0.3);
+      background: rgba(212, 175, 90, 0.1);
+      color: var(--gold-2);
+      border-radius: 999px;
+      padding: 0.25rem 0.9rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+    .badge.ok {
+      border-color: rgba(52, 211, 153, 0.3);
+      background: rgba(52, 211, 153, 0.1);
+      color: var(--ok);
+    }
+
+    .card {
+      border: 1px solid rgba(39, 39, 42, 0.9);
+      background: rgba(18, 18, 21, 0.92);
+      border-radius: 1.5rem;
+      padding: 1.25rem;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.28);
+    }
+    .card.gold { border-color: rgba(212, 175, 90, 0.25); }
+
+    .title { margin: 0.9rem 0 0; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.15; }
+    .lead { margin: 0.75rem auto 0; max-width: 28rem; color: #d4d4d8; line-height: 1.7; }
+
+    .tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+    .tips li { display: flex; gap: 0.75rem; align-items: flex-start; color: #d4d4d8; line-height: 1.65; font-size: 0.95rem; }
+    .num {
+      flex: 0 0 1.5rem;
+      height: 1.5rem;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 175, 90, 0.4);
+      background: rgba(212, 175, 90, 0.1);
+      color: var(--gold-2);
+      display: grid;
+      place-items: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    label, .label { display: block; margin-bottom: 0.45rem; font-size: 0.9rem; font-weight: 500; color: #e4e4e7; }
+    .field, textarea, select {
+      width: 100%;
+      border: 1px solid #3f3f46;
+      background: #09090B;
+      color: white;
+      border-radius: 1rem;
+      padding: 0.9rem 1rem;
+      outline: none;
+    }
+    textarea { resize: vertical; min-height: 6.5rem; line-height: 1.7; }
+    .field:focus, textarea:focus, select:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(212, 175, 90, 0.18);
+    }
+
+    .row { display: flex; gap: 0.7rem; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 0.75rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+    .form-stack { display: grid; gap: 0.9rem; }
+    .choice-wrap { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .choice-wrap .choice { flex: 1 1 6.5rem; }
+    @media (min-width: 640px) { .grid-2 { grid-template-columns: 1fr 1fr; } .card { padding: 1.5rem; } }
+
+    .btn {
+      border: 0;
+      border-radius: 1rem;
+      padding: 0.9rem 1rem;
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: default; }
+    .btn-wrap { white-space: normal; line-height: 1.45; }
+    .btn-gold {
+      background: linear-gradient(to left, var(--gold-3), var(--gold), var(--gold-2));
+      color: #09090B;
+      box-shadow: 0 10px 24px rgba(212, 175, 90, 0.15);
+    }
+    .btn-ghost {
+      background: var(--card-2);
+      color: #e4e4e7;
+      border: 1px solid #3f3f46;
+      font-weight: 500;
+    }
+    .btn-line {
+      background: transparent;
+      color: #a1a1aa;
+      border: 1px solid #27272a;
+      font-weight: 500;
+    }
+    .btn-green {
+      background: rgba(16, 185, 129, 0.1);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid rgba(251, 113, 133, 0.3);
+      font-weight: 500;
+    }
+    .btn-text {
+      background: none;
+      border: 0;
+      color: #71717a;
+      cursor: pointer;
+      padding: 0.4rem;
+    }
+    .choice {
+      border: 1px solid #3f3f46;
+      background: transparent;
+      color: #d4d4d8;
+      border-radius: 1rem;
+      padding: 0.7rem 0.4rem;
+      cursor: pointer;
+    }
+    .choice.on {
+      border-color: var(--gold);
+      background: rgba(212, 175, 90, 0.15);
+      color: #fde68a;
+    }
+    .rating-box { display: grid; gap: 0.55rem; }
+    .rating-title {
+      margin: 0;
+      text-align: center;
+      cursor: default;
+    }
+    .rating-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.4rem; }
+    .rating-btn { padding: 0.65rem 0.2rem; font-weight: 700; }
+    .rating-btn span { display: block; font-size: 0.62rem; font-weight: 500; color: #a1a1aa; margin-top: 0.15rem; }
+    .rating-btn.on span { color: #fde68a; }
+
+    .error { color: var(--danger); font-size: 0.75rem; margin-top: 0.45rem; }
+    .hidden { display: none !important; }
+
+    .progress {
+      height: 0.4rem;
+      background: #27272a;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress > span {
+      display: block;
+      height: 100%;
+      background: linear-gradient(to left, var(--gold-3), var(--gold-2));
+    }
+    .dots { display: flex; gap: 0.25rem; margin-top: 0.35rem; }
+    .dots button {
+      flex: 1;
+      height: 2rem;
+      border: 0;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+    }
+    .dots button:disabled { cursor: default; opacity: 0.4; }
+    .dots i {
+      display: block;
+      height: 0.45rem;
+      border-radius: 999px;
+      background: #27272a;
+    }
+    .dots .done i { background: rgba(212, 175, 90, 0.55); }
+    .dots .now i { background: var(--gold-2); }
+
+    .analysis h3 { color: var(--gold-2); font-size: 0.9rem; margin: 0 0 0.4rem; font-family: Heebo, sans-serif; }
+    .analysis p, .analysis li { line-height: 1.75; }
+    .bottom {
+      border: 1px solid rgba(212, 175, 90, 0.2);
+      background: rgba(212, 175, 90, 0.05);
+      border-radius: 1rem;
+      padding: 1rem;
+    }
+    .accordion button.acc {
+      width: 100%;
+      background: none;
+      border: 0;
+      color: #e4e4e7;
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 0;
+      cursor: pointer;
+      text-align: right;
+    }
+    .acc-item { border-bottom: 1px solid rgba(39, 39, 42, 0.8); }
+    .acc-item:last-child { border-bottom: 0; }
+
+    .toast {
+      position: fixed;
+      top: max(1rem, env(safe-area-inset-top));
+      left: 50%;
+      z-index: 50;
+      width: min(90%, 22rem);
+      transform: translate(-50%, -1rem);
+      opacity: 0;
+      pointer-events: none;
+      border: 1px solid rgba(212, 175, 90, 0.3);
+      background: rgba(24, 24, 29, 0.95);
+      color: var(--gold-2);
+      border-radius: 1rem;
+      padding: 0.8rem 1rem;
+      text-align: center;
+      font-size: 0.9rem;
+      transition: 0.25s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0,0,0,0.75);
+      padding: 1rem;
+      backdrop-filter: blur(6px);
+    }
+    .overlay.show { display: flex; }
+    .modal {
+      width: min(100%, 28rem);
+      border: 1px solid #27272a;
+      background: #121215;
+      border-radius: 1.5rem;
+      padding: 1.4rem;
+    }
+
+    .loader {
+      width: 4rem;
+      height: 4rem;
+      border-radius: 999px;
+      border: 2px solid #27272a;
+      border-top-color: var(--gold-2);
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .lock {
+      width: 2.25rem;
+      height: 2.25rem;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: #3f3f46;
+      cursor: pointer;
+    }
+    .lock:hover { background: #18181b; color: #a1a1aa; }
+
+    .statgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+    .stat {
+      border: 1px solid #27272a;
+      background: #09090B;
+      border-radius: 1rem;
+      padding: 0.75rem;
+      text-align: center;
+    }
+    .stat b { display: block; font-size: 1.2rem; }
+    .record { border: 1px solid #27272a; background: rgba(9,9,11,0.9); border-radius: 1rem; padding: 1rem; }
+    pre.block {
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #121215;
+      border-radius: 0.8rem;
+      padding: 0.8rem;
+      margin: 0;
+      font-family: Heebo, sans-serif;
+      font-size: 0.8rem;
+      line-height: 1.6;
+    }
+    .toolbar { display: grid; gap: 0.6rem; }
+    @media (min-width: 640px) { .toolbar { grid-template-columns: 1.4fr 0.8fr; } }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(212, 175, 90, 0.25); border-radius: 999px; }
+  </style>
+</head>
+<body class="ambient-bg">
+  <div id="app" class="app-shell"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="modal-overlay" class="overlay">
+    <div id="modal-box" class="modal" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'projective_mirror_records_v2';
+    const DRAFT_KEY = 'projective_mirror_draft_v1';
+    const PREFS_KEY = 'projective_mirror_prefs_v1';
+    const GEMINI_KEY = 'projective_mirror_gemini_key_v1';
+    const FIREBASE_LOCAL_KEY = 'projective_mirror_firebase_config_v1';
+    const ADMIN_HASH_KEY = 'projective_mirror_admin_hash_v1';
+    const ADMIN_SALT_KEY = 'projective_mirror_admin_salt_v1';
+    const API_KEY = '';
+    const GEMINI_MODELS = [
+      { id: 'gemini-helium', thinking: 'HIGH', label: 'Gemini Helium' },
+      { id: 'gemini-4-carbon', thinking: 'HIGH', label: 'Gemini Carbon' },
+      { id: 'gemini-3.8-flash', thinking: 'HIGH', label: 'Gemini 3.8 Flash' },
+      { id: 'gemini-4-neon', thinking: 'HIGH', label: 'Gemini Neon' }
+    ];
+
+    const QUESTIONS = [
+      {
+        id: 1,
+        hasSecondary: true,
+        guideTitle: 'שאלה 1: בחירת כוח-על',
+        guideDesc: 'חושפת את הצורך הרגשי העמוק ביותר או תחושת החוסר בחיים — שליטה, חופש, ביטחון, השפעה או חיבור לאחרים — ואת האופן שבו האדם חולם להתגבר על המגבלות שלו.',
+        question: {
+          m: 'אילו יכולת לבחור כוח-על אחד בלבד, מה היית בוחר?',
+          f: 'אילו יכולת לבחור כוח-על אחד בלבד, מה היית בוחרת?',
+          n: 'אילו היה אפשר לבחור כוח-על אחד בלבד, מה היה נבחר?'
+        },
+        secondary: {
+          m: 'למה דווקא את הכוח הזה? מה הדבר הראשון שהיית עושה איתו?',
+          f: 'למה דווקא את הכוח הזה? מה הדבר הראשון שהיית עושה איתו?',
+          n: 'למה דווקא הכוח הזה? מה הדבר הראשון שהיה נעשה איתו?'
+        }
+      },
+      {
+        id: 2,
+        hasSecondary: false,
+        guideTitle: 'שאלה 2: החפצים שעל השולחן',
+        guideDesc: 'החדר הריק משמש כמסך השלכתי נקי. מה שמונח על השולחן מייצג את מה שהאדם מחפש, זקוק לו, מתגעגע אליו או מעסיק את התת-מודע שלו ברגע זה בחיים.',
+        question: {
+          m: 'דמיין שאתה נכנס לחדר לבן וריק לחלוטין, ואין בו כלום מלבד שולחן במרכז. מה מונח על השולחן? (אפשר יותר מדבר אחד)',
+          f: 'דמייני שאת נכנסת לחדר לבן וריק לחלוטין, ואין בו כלום מלבד שולחן במרכז. מה מונח על השולחן? (אפשר יותר מדבר אחד)',
+          n: 'אפשר לדמיין כניסה לחדר לבן וריק לחלוטין, ואין בו כלום מלבד שולחן במרכז. מה מונח על השולחן? (אפשר יותר מדבר אחד)'
+        },
+        secondary: { m: '', f: '', n: '' }
+      },
+      {
+        id: 3,
+        hasSecondary: true,
+        guideTitle: 'שאלה 3: שלט החיים',
+        guideDesc: 'משקפת את היחס של האדם לזמן: עומס וצורך במנוחה (עצירה), חרטה או געגוע לעבר (אחורה), חוסר סבלנות או ציפייה לעתיד (קדימה), או צורך בשליטה יצירתית (כפתור מומצא).',
+        question: {
+          m: 'אם היית מקבל שלט רחוק לחיים שיש בו רק כפתור אחד פעיל: Pause (עצירה), Rewind (הרצה אחורה) או Fast Forward (הרצה קדימה) — איזה כפתור היית בוחר? (ניתן להמציא כפתור משלך)',
+          f: 'אם היית מקבלת שלט רחוק לחיים שיש בו רק כפתור אחד פעיל: Pause (עצירה), Rewind (הרצה אחורה) או Fast Forward (הרצה קדימה) — איזה כפתור היית בוחרת? (ניתן להמציא כפתור משלך)',
+          n: 'אם היה מתקבל שלט רחוק לחיים שיש בו רק כפתור אחד פעיל: Pause (עצירה), Rewind (הרצה אחורה) או Fast Forward (הרצה קדימה) — איזה כפתור היה נבחר? (ניתן להמציא כפתור)'
+        },
+        secondary: {
+          m: 'ולמה דווקא את הכפתור הזה?',
+          f: 'ולמה דווקא את הכפתור הזה?',
+          n: 'ולמה דווקא הכפתור הזה?'
+        }
+      },
+      {
+        id: 4,
+        hasSecondary: true,
+        guideTitle: 'שאלה 4: כוח בטבע',
+        guideDesc: 'מבטאת את התפיסה העצמית של הטמפרמנט, האנרגיה והעוצמה הפנימית — כיצד האדם חווה את עצמו כשהוא פועל באופן טבעי, ואיזו השפעה הוא מאמין שיש לו על הסביבה.',
+        question: {
+          m: 'אם היית תופעת טבע / כוח בטבע — מה היית?',
+          f: 'אם היית תופעת טבע / כוח בטבע — מה היית?',
+          n: 'אם החיים היו תופעת טבע / כוח בטבע — מה זה היה?'
+        },
+        secondary: {
+          m: 'ולמה דווקא את זה?',
+          f: 'ולמה דווקא את זה?',
+          n: 'ולמה דווקא זה?'
+        }
+      },
+      {
+        id: 5,
+        hasSecondary: true,
+        guideTitle: 'שאלה 5: החוק העולמי',
+        guideDesc: 'חושפת את הערך המוסרי המרכזי ואת הפצע החברתי או האישי שהאדם חווה מול העולם — מה לדעתו "חסר" או "שבור" באנושות ודורש תיקון מיידי.',
+        question: {
+          m: 'איזה חוק אחד היית מחוקק שכולם בעולם היו חייבים לציית לו החל ממחר בבוקר?',
+          f: 'איזה חוק אחד היית מחוקקת שכולם בעולם היו חייבים לציית לו החל ממחר בבוקר?',
+          n: 'איזה חוק אחד היה נחקק, כך שכולם בעולם היו חייבים לציית לו החל ממחר בבוקר?'
+        },
+        secondary: {
+          m: 'למה דווקא את החוק הזה?',
+          f: 'למה דווקא את החוק הזה?',
+          n: 'למה דווקא החוק הזה?'
+        }
+      },
+      {
+        id: 6,
+        hasSecondary: true,
+        guideTitle: 'שאלה 6: ספר החיים',
+        guideDesc: 'מאירה את הנרטיב הפנימי שהאדם מספר לעצמו על סיפור חייו (דרמה, קומדיה, מסע, מתח), את מיקומו הנוכחי בציר ההתפתחות ואת הציפיות והתקוות שלו מהעתיד.',
+        question: {
+          m: 'אם היו כותבים ספר על החיים שלך עד היום, באיזה ז\'אנר הוא היה כתוב, ואיך היה נקרא הפרק שאתה נמצא בו עכשיו?',
+          f: 'אם היו כותבים ספר על החיים שלך עד היום, באיזה ז\'אנר הוא היה כתוב, ואיך היה נקרא הפרק שאת נמצאת בו עכשיו?',
+          n: 'אם היו כותבים ספר על החיים עד היום, באיזה ז\'אנר הוא היה כתוב, ואיך היה נקרא הפרק הנוכחי?'
+        },
+        secondary: {
+          m: 'איך היו נקראים הפרקים הבאים?',
+          f: 'איך היו נקראים הפרקים הבאים?',
+          n: 'איך היו נקראים הפרקים הבאים?'
+        }
+      },
+      {
+        id: 7,
+        hasSecondary: true,
+        guideTitle: 'שאלה 7: החפץ המוצל מהאש',
+        guideDesc: 'ממקדת את מה שמעניק לאדם עוגן רגשי, זהות ושייכות ברגעי קיצון — הבחירה חושפת מה באמת אי אפשר להחליף בחייו.',
+        question: {
+          m: 'הבית שלך עולה באש, כולם בחוץ ובטוחים, ויש לך 30 שניות להציל חפץ אחד בלבד (לא כסף ולא מסמכים). מה אתה לוקח?',
+          f: 'הבית שלך עולה באש, כולם בחוץ ובטוחים, ויש לך 30 שניות להציל חפץ אחד בלבד (לא כסף ולא מסמכים). מה את לוקחת?',
+          n: 'הבית עולה באש, כולם בחוץ ובטוחים, ויש 30 שניות להציל חפץ אחד בלבד (לא כסף ולא מסמכים). מה נלקח?'
+        },
+        secondary: {
+          m: 'ולמה דווקא את החפץ הזה?',
+          f: 'ולמה דווקא את החפץ הזה?',
+          n: 'ולמה דווקא החפץ הזה?'
+        }
+      }
+    ];
+
+    const THEMES = [
+      { id: 'חופש', words: ['חופש', 'לעוף', 'לטוס', 'כנפ', 'לצאת', 'לברוח', 'מרחב'] },
+      { id: 'שליטה', words: ['שליט', 'כוח', 'לשלוט', 'שליטה', 'פקוד', 'לנהל'] },
+      { id: 'ביטחון', words: ['ביטחון', 'בטחון', 'מוגן', 'בית', 'יציב', 'שקט', 'מוגנ'] },
+      { id: 'חיבור', words: ['אהבה', 'משפחה', 'חבר', 'קשר', 'יחד', 'זוגי', 'ילד'] },
+      { id: 'צדק', words: ['צדק', 'שוויון', 'אמת', 'יושר', 'הוגן', 'כבוד'] },
+      { id: 'משמעות', words: ['משמעות', 'ייעוד', 'שליחות', 'לתרום', 'עזרה', 'להציל'] },
+      { id: 'מנוחה', words: ['מנוח', 'שקט', 'לעצור', 'עייפ', 'עומס', 'נשימ'] },
+      { id: 'עבר', words: ['עבר', 'געגוע', 'חרטה', 'לחזור', 'זיכרון', 'פעם'] }
+    ];
+
+    const state = {
+      screen: 'intro',
+      currentQIndex: 0,
+      userName: '',
+      profile: blankProfile(),
+      answers: blankAnswers(),
+      currentAnalysis: null,
+      currentRecordId: null,
+      accuracyRating: null,
+      records: [],
+      openGuideIndex: null,
+      showGuide: false,
+      expandedArchiveId: null,
+      isFirebaseReady: false,
+      firebaseUser: null,
+      isAdminAuthenticated: false,
+      voice: 'm',
+      archiveQuery: '',
+      archiveSort: 'new',
+      archiveSearchFocused: false,
+      archiveCaret: 0,
+      keepScroll: false,
+      analyzing: false,
+      adminTab: 'records'
+    };
+
+    function blankAnswers() {
+      return QUESTIONS.map((q) => ({
+        questionId: q.id,
+        question: q.question.m,
+        answer: '',
+        reason: ''
+      }));
+    }
+
+    const GENDERS = [
+      { id: 'male', label: 'זכר', voice: 'm' },
+      { id: 'female', label: 'נקבה', voice: 'f' },
+      { id: 'other', label: 'אחר', voice: 'n' }
+    ];
+
+    const MARITAL = [
+      { id: 'single', m: 'רווק', f: 'רווקה', n: 'רווק/ה' },
+      { id: 'relationship', m: 'בזוגיות', f: 'בזוגיות', n: 'בזוגיות' },
+      { id: 'married', m: 'נשוי', f: 'נשואה', n: 'נשוי/אה' },
+      { id: 'divorced', m: 'גרוש', f: 'גרושה', n: 'גרוש/ה' },
+      { id: 'widowed', m: 'אלמן', f: 'אלמנה', n: 'אלמן/ה' },
+      { id: 'other', m: 'אחר', f: 'אחר', n: 'אחר' }
+    ];
+
+    function blankProfile() {
+      return { name: '', age: '', gender: '', maritalStatus: '' };
+    }
+
+    function normalizeProfile(raw, fallbackName = '') {
+      const src = raw && typeof raw === 'object' ? raw : {};
+      return {
+        name: String(src.name || fallbackName || '').trim(),
+        age: src.age === 0 || src.age ? String(src.age) : '',
+        gender: GENDERS.some((g) => g.id === src.gender) ? src.gender : '',
+        maritalStatus: MARITAL.some((m) => m.id === src.maritalStatus) ? src.maritalStatus : ''
+      };
+    }
+
+    function voiceFromGender(gender) {
+      if (gender === 'female') return 'f';
+      if (gender === 'other') return 'n';
+      if (gender === 'male') return 'm';
+      return state.voice === 'f' || state.voice === 'n' ? state.voice : 'm';
+    }
+
+    function genderLabel(profile) {
+      const item = GENDERS.find((g) => g.id === profile?.gender);
+      return item ? item.label : '';
+    }
+
+    function maritalLabel(profile) {
+      const item = MARITAL.find((m) => m.id === profile?.maritalStatus);
+      if (!item) return '';
+      return item[voiceFromGender(profile?.gender)] || item.n;
+    }
+
+    function parsedAge(profile = state.profile) {
+      const age = Number(profile?.age);
+      return Number.isInteger(age) ? age : null;
+    }
+
+    function profileComplete(profile = state.profile) {
+      const age = parsedAge(profile);
+      return !!(profile?.name || '').trim()
+        && age !== null && age >= 16 && age <= 120
+        && !!profile.gender
+        && !!profile.maritalStatus;
+    }
+
+    function formatProfilePlain(profile) {
+      const p = normalizeProfile(profile);
+      if (!p.name && !p.age && !p.gender && !p.maritalStatus) return '';
+      return [
+        `שם: ${p.name || '—'}`,
+        `גיל: ${p.age || '—'}`,
+        `מין: ${genderLabel(p) || '—'}`,
+        `מצב משפחתי: ${maritalLabel(p) || '—'}`
+      ].join('\n');
+    }
+
+    function profileSummary(profile) {
+      const p = normalizeProfile(profile);
+      return [p.name, p.age ? `גיל ${p.age}` : '', genderLabel(p), maritalLabel(p)].filter(Boolean).join(' · ');
+    }
+
+    function applyProfile(profile) {
+      state.profile = normalizeProfile(profile, state.userName);
+      state.userName = state.profile.name;
+      if (state.profile.gender) state.voice = voiceFromGender(state.profile.gender);
+    }
+
+    function voiceKey() {
+      return state.voice === 'f' || state.voice === 'n' ? state.voice : 'm';
+    }
+
+    function qText(q) {
+      return q.question[voiceKey()] || q.question.m;
+    }
+
+    function qSecondary(q) {
+      return q.secondary[voiceKey()] || q.secondary.m;
+    }
+
+    function hasAnyAnswer() {
+      return state.answers.some((a) => (a.answer || '').trim() || (a.reason || '').trim());
+    }
+
+    function getApiKey() {
+      if (API_KEY && String(API_KEY).trim()) return String(API_KEY).trim();
+      try { return (localStorage.getItem(GEMINI_KEY) || '').trim(); } catch { return ''; }
+    }
+
+    function setApiKey(key) {
+      try {
+        const clean = String(key || '').trim();
+        if (clean) localStorage.setItem(GEMINI_KEY, clean);
+        else localStorage.removeItem(GEMINI_KEY);
+      } catch {}
+    }
+
+    function getFirebaseConfig() {
+      try {
+        if (typeof window.__firebase_config === 'string' && window.__firebase_config.trim()) {
+          const parsed = JSON.parse(window.__firebase_config);
+          if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+        }
+      } catch {}
+      try {
+        const local = JSON.parse(localStorage.getItem(FIREBASE_LOCAL_KEY) || 'null');
+        if (local && local.apiKey && local.projectId) return local;
+      } catch {}
+      return null;
+    }
+
+    let draftTimer = null;
+    function persistDraft() {
+      try {
+        const payload = {
+          screen: state.screen === 'archive' || state.screen === 'loading' ? (state.currentAnalysis ? 'results' : 'question') : state.screen,
+          currentQIndex: state.currentQIndex,
+          userName: state.userName,
+          profile: state.profile,
+          voice: state.voice,
+          answers: state.answers,
+          currentAnalysis: state.screen === 'results' ? state.currentAnalysis : null,
+          currentRecordId: state.currentRecordId,
+          accuracyRating: state.accuracyRating,
+          openGuideIndex: state.openGuideIndex,
+          showGuide: state.showGuide
+        };
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
+        localStorage.setItem(PREFS_KEY, JSON.stringify({ voice: state.voice }));
+      } catch {}
+    }
+
+    function scheduleDraft() {
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(persistDraft, 250);
+    }
+
+    function clearDraft() {
+      try { localStorage.removeItem(DRAFT_KEY); } catch {}
+    }
+
+    function loadDraft() {
+      try {
+        const prefs = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
+        if (prefs && (prefs.voice === 'm' || prefs.voice === 'f' || prefs.voice === 'n')) state.voice = prefs.voice;
+      } catch {}
+
+      let data = null;
+      try { data = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch { data = null; }
+      if (!data || !Array.isArray(data.answers) || data.answers.length !== QUESTIONS.length) return false;
+
+      applyProfile(data.profile || { name: data.userName || '' });
+      if (!state.profile.gender && (data.voice === 'm' || data.voice === 'f' || data.voice === 'n')) state.voice = data.voice;
+      state.answers = data.answers.map((a, i) => ({
+        questionId: QUESTIONS[i].id,
+        question: qText(QUESTIONS[i]),
+        answer: a?.answer || '',
+        reason: a?.reason || ''
+      }));
+      state.currentQIndex = Math.min(Math.max(Number(data.currentQIndex) || 0, 0), QUESTIONS.length - 1);
+      state.currentAnalysis = data.currentAnalysis || null;
+      state.currentRecordId = data.currentRecordId || null;
+      state.accuracyRating = normalizeRating(data.accuracyRating);
+      state.openGuideIndex = Number.isInteger(data.openGuideIndex) ? data.openGuideIndex : null;
+      state.showGuide = !!data.showGuide;
+      syncRatingFromRecord();
+
+      let screen = data.screen;
+      if (screen === 'loading' || screen === 'archive') screen = state.currentAnalysis ? 'results' : 'question';
+      if (screen !== 'intro' && screen !== 'question' && screen !== 'results') screen = 'intro';
+      if (screen === 'results' && !state.currentAnalysis) screen = 'question';
+      state.screen = screen;
+
+      const meaningful = screen === 'results' || state.currentQIndex > 0 || hasAnyAnswer() || profileComplete() || !!state.userName.trim();
+      if (!meaningful) {
+        state.screen = 'intro';
+        return false;
+      }
+      return screen === 'question' || screen === 'results' || screen === 'intro';
+    }
+
+    let db = null;
+    let auth = null;
+    let firestoreApi = null;
+    const appId = typeof window.__app_id !== 'undefined' ? window.__app_id : 'projective-mirror-app';
+
+    async function sha256(str) {
+      const data = new TextEncoder().encode(String(str));
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(hashBuffer)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function randomSalt() {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function hashPin(pin, salt) {
+      return sha256(`${salt}:${pin}`);
+    }
+
+    async function getStoredAdminRecord() {
+      if (state.isFirebaseReady && db && state.firebaseUser && firestoreApi) {
+        try {
+          const snap = await firestoreApi.getDocs(firestoreApi.collection(db, 'artifacts', appId, 'public', 'data', 'admin_config'));
+          let found = null;
+          snap.forEach((d) => {
+            const data = d.data();
+            if (data && data.key === 'master_pin' && data.hash) found = data;
+          });
+          if (found) {
+            try {
+              localStorage.setItem(ADMIN_HASH_KEY, found.hash);
+              if (found.salt) localStorage.setItem(ADMIN_SALT_KEY, found.salt);
+            } catch {}
+            return found;
+          }
+        } catch {}
+      }
+      try {
+        const hash = localStorage.getItem(ADMIN_HASH_KEY);
+        const salt = localStorage.getItem(ADMIN_SALT_KEY) || '';
+        return hash ? { hash, salt } : null;
+      } catch {
+        return null;
+      }
+    }
+
+    async function setStoredAdminRecord(hash, salt) {
+      try {
+        localStorage.setItem(ADMIN_HASH_KEY, hash);
+        localStorage.setItem(ADMIN_SALT_KEY, salt);
+      } catch {}
+      if (state.isFirebaseReady && db && state.firebaseUser && firestoreApi) {
+        try {
+          await firestoreApi.addDoc(firestoreApi.collection(db, 'artifacts', appId, 'public', 'data', 'admin_config'), {
+            key: 'master_pin',
+            hash,
+            salt,
+            updatedAt: Date.now(),
+            ownerUid: state.firebaseUser.uid
+          });
+        } catch {}
+      }
+    }
+
+    async function initFirebase() {
+      const firebaseConfig = getFirebaseConfig();
+      if (!firebaseConfig) return;
+      try {
+        const [{ initializeApp }, authMod, fsMod] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+        ]);
+        const app = initializeApp(firebaseConfig);
+        db = fsMod.getFirestore(app);
+        auth = authMod.getAuth(app);
+        firestoreApi = fsMod;
+        if (typeof window.__initial_auth_token !== 'undefined' && window.__initial_auth_token) {
+          const cred = await authMod.signInWithCustomToken(auth, window.__initial_auth_token);
+          state.firebaseUser = cred.user;
+        } else {
+          const cred = await authMod.signInAnonymously(auth);
+          state.firebaseUser = cred.user;
+        }
+        state.isFirebaseReady = true;
+      } catch {
+        state.isFirebaseReady = false;
+      }
+    }
+
+    function getLocalRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLocalRecords(list) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch {}
+    }
+
+    function normalizeRating(value) {
+      const n = Number(value);
+      return Number.isInteger(n) && n >= 1 && n <= 5 ? n : null;
+    }
+
+    function answersMatch(a, b) {
+      if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+      return a.every((item, i) => (item?.answer || '') === (b[i]?.answer || '') && (item?.reason || '') === (b[i]?.reason || ''));
+    }
+
+    function findCurrentRecord() {
+      const list = getLocalRecords();
+      if (state.currentRecordId) {
+        const found = list.find((r) => r.id === state.currentRecordId);
+        if (found) return found;
+      }
+      return list.find((r) => r.name === state.userName && answersMatch(r.answers, state.answers)) || null;
+    }
+
+    function syncRatingFromRecord() {
+      const record = findCurrentRecord();
+      if (!record) return;
+      state.currentRecordId = record.id;
+      if (!state.accuracyRating) state.accuracyRating = normalizeRating(record.accuracyRating);
+    }
+
+    async function saveAccuracyRating(score) {
+      const rating = normalizeRating(score);
+      if (!rating) return;
+      state.accuracyRating = rating;
+      persistDraft();
+
+      const record = findCurrentRecord();
+      if (record) {
+        state.currentRecordId = record.id;
+        record.accuracyRating = rating;
+        record.accuracyRatedAt = Date.now();
+        saveLocalRecords([record, ...getLocalRecords().filter((r) => r.id !== record.id)]);
+
+        if (record.firestoreId && state.isFirebaseReady && db && state.firebaseUser && firestoreApi?.updateDoc) {
+          try {
+            await firestoreApi.updateDoc(
+              firestoreApi.doc(db, 'artifacts', appId, 'public', 'data', 'submissions', record.firestoreId),
+              { accuracyRating: rating, accuracyRatedAt: record.accuracyRatedAt }
+            );
+            record.savedCloud = true;
+            saveLocalRecords([record, ...getLocalRecords().filter((r) => r.id !== record.id)]);
+          } catch {}
+        }
+      }
+
+      persistDraft();
+      showToast(record ? 'הדירוג נשמר עם התשובות' : 'הדירוג נשמר במכשיר');
+      state.keepScroll = true;
+      render();
+    }
+
+    async function saveRecord(record) {
+      const localList = getLocalRecords();
+      saveLocalRecords([record, ...localList.filter((r) => r.id !== record.id)]);
+      record.savedLocally = true;
+      record.savedCloud = false;
+
+      if (state.isFirebaseReady && db && state.firebaseUser && firestoreApi) {
+        try {
+          const colRef = firestoreApi.collection(db, 'artifacts', appId, 'public', 'data', 'submissions');
+          const docRef = await firestoreApi.addDoc(colRef, {
+            ...record,
+            answersJson: JSON.stringify(record.answers),
+            analysisJson: JSON.stringify(record.analysis),
+            profileJson: JSON.stringify(record.profile || {}),
+            userId: state.firebaseUser.uid
+          });
+          record.firestoreId = docRef.id;
+          record.savedCloud = true;
+          saveLocalRecords([record, ...getLocalRecords().filter((r) => r.id !== record.id)]);
+        } catch {}
+      }
+      return record;
+    }
+
+    async function loadAllRecords() {
+      if (!state.isAdminAuthenticated) {
+        state.records = [];
+        return [];
+      }
+      const localList = getLocalRecords();
+      let merged = [...localList];
+      if (state.isFirebaseReady && db && state.firebaseUser && firestoreApi) {
+        try {
+          const snapshot = await firestoreApi.getDocs(firestoreApi.collection(db, 'artifacts', appId, 'public', 'data', 'submissions'));
+          const remoteList = [];
+          snapshot.forEach((d) => {
+            const data = d.data();
+            remoteList.push({
+              id: data.id || d.id,
+              firestoreId: d.id,
+              name: data.name || 'ללא שם',
+              createdAt: data.createdAt || '',
+              timestamp: data.timestamp || 0,
+              profile: data.profileJson ? JSON.parse(data.profileJson) : (data.profile || null),
+              answers: data.answersJson ? JSON.parse(data.answersJson) : (data.answers || []),
+              analysis: data.analysisJson ? JSON.parse(data.analysisJson) : (data.analysis || null),
+              accuracyRating: normalizeRating(data.accuracyRating),
+              accuracyRatedAt: data.accuracyRatedAt || null
+            });
+          });
+          const map = new Map();
+          [...remoteList, ...localList].forEach((item) => {
+            if (item && item.id) map.set(item.id, item);
+          });
+          merged = Array.from(map.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+          saveLocalRecords(merged);
+        } catch {}
+      }
+      state.records = merged;
+      return merged;
+    }
+
+    async function deleteRecordById(id) {
+      const target = state.records.find((r) => r.id === id);
+      state.records = state.records.filter((r) => r.id !== id);
+      saveLocalRecords(state.records);
+      if (target?.firestoreId && state.isFirebaseReady && db && state.firebaseUser && firestoreApi) {
+        try {
+          await firestoreApi.deleteDoc(firestoreApi.doc(db, 'artifacts', appId, 'public', 'data', 'submissions', target.firestoreId));
+        } catch {}
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function copyTextExec(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    async function copyTextToClipboard(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch {}
+      return copyTextExec(text);
+    }
+
+    function escapeHtml(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatAnswersPlain(answers) {
+      return (answers || []).map((item, idx) => {
+        const ans = item.answer?.trim() || '—';
+        const reasonPart = item.reason?.trim() ? `\nנימוק: ${item.reason.trim()}` : '';
+        return `שאלה ${idx + 1}: ${item.question}\nתשובה: ${ans}${reasonPart}`;
+      }).join('\n\n');
+    }
+
+    function formatAnalysisPlain(analysis) {
+      if (!analysis) return '';
+      const strengths = (analysis.strengths || []).map((s) => `• ${s}`).join('\n');
+      const tips = (analysis.lifeTips || []).map((s) => `• ${s}`).join('\n');
+      return [
+        `הארכיטיפ: ${analysis.archetype || ''}`,
+        '',
+        `החוט המקשר:\n${analysis.commonThread || ''}`,
+        '',
+        `עוצמות ומוטיבציות:\n${strengths}`,
+        '',
+        `מנגנוני הגנה ומתחים:\n${analysis.tensions || ''}`,
+        '',
+        `תובנות לחיים:\n${analysis.lifeInsights || ''}`,
+        '',
+        `זוגיות ויחסים בין-אישיים:\n${analysis.relationships || ''}`,
+        '',
+        `קריירה ומקום עבודה:\n${analysis.career || ''}`,
+        '',
+        `טיפים לאורך החיים:\n${tips}`,
+        '',
+        `בשורה התחתונה:\n${analysis.bottomLine || ''}`
+      ].join('\n');
+    }
+
+    function analysisSourceLine(analysis) {
+      if (analysis?.source === 'ai') return analysis.model ? `נוצר בעזרת ${analysis.model} מתוך התשובות` : 'נוצר בעזרת AI מתוך התשובות';
+      if (analysis?.fallbackReason === 'ai-failed') return 'נבנה מהתשובות במכשיר, כי החיבור ל-AI לא הצליח';
+      return 'נבנה מהתשובות במכשיר';
+    }
+
+    function buildAnalysisShareText(name, analysis) {
+      return [
+        `פנימה — הניתוח של ${name}`,
+        'ניתוח השלכתי להתבוננות, לא אבחון מקצועי.',
+        '════════════════════',
+        '',
+        formatAnalysisPlain(analysis)
+      ].join('\n');
+    }
+
+    function buildQuestionnaireInviteText() {
+      const pageUrl = `${location.origin}${location.pathname}`;
+      return [
+        'אהבתם ? שלחו את השאלון למישהו שחשוב לכם ובקשו ממנו שישתף אתכם בניתוח שקיבל.',
+        '',
+        'פנימה — שאלון השלכתי של 7 שאלות, עם ניתוח אישי.',
+        'אפשר למלא כאן:',
+        pageUrl
+      ].join('\n');
+    }
+
+    function buildChatExamPrompt() {
+      const questionsBlock = QUESTIONS.map((q, idx) => {
+        const lines = [`שאלה ${idx + 1}: ${qText(q)}`];
+        const secondary = qSecondary(q);
+        if (q.hasSecondary && secondary) lines.push(`שאלת המשך: ${secondary}`);
+        return lines.join('\n');
+      }).join('\n\n');
+
+      return [
+        'אתה עונה עכשיו על שאלון השלכתי בשם "פנימה".',
+        '',
+        'המשימה:',
+        'ענה על השאלון בשמי, על בסיס כל מה שאתה כבר יודע עליי: השיחה הזו, הזיכרון שלך, וההקשר שצברנו יחד.',
+        'אל תשאל אותי לענות בעצמי, ואל תבקש ממני למלא את השאלון.',
+        'אחרי התשובות, כתוב ניתוח אישי מלא לפי המבנה שמופיע בסוף.',
+        '',
+        'כללי תשובה:',
+        '- כתוב בעברית.',
+        '- ענה בגוף ראשון, כאילו אני עצמי עונה.',
+        '- תן תשובות קצרות, כנות ומקוריות. אל תסביר את השאלון במקום לענות עליו.',
+        '- כשיש שאלת המשך, ענה גם עליה במשפט או שניים.',
+        '- אם פרט מסוים לא ידוע לך, הסק אותו בזהירות ממה שכן ידוע, וציין בקצרה ליד התשובה מה ידוע ומה הוסק.',
+        '- אל תמציא ביוגרפיה שלא עולה ממה שאתה יודע עליי.',
+        '- אם כמעט אין לך מידע עליי, כתוב זאת בראש התשובה, ואז ענה לפי מה שעולה מהשיחה עד עכשיו.',
+        '',
+        'פורמט התשובה:',
+        '',
+        '【 שאלון פתיחה 】',
+        'שם:',
+        'גיל:',
+        'מין:',
+        'מצב משפחתי:',
+        '',
+        '【 התשובות 】',
+        'ענה על כל שאלה בנפרד, בפורמט:',
+        'שאלה X:',
+        'תשובה:',
+        'נימוק: (אם יש שאלת המשך)',
+        '',
+        questionsBlock,
+        '',
+        '【 הניתוח 】',
+        'כתוב ניתוח השלכתי להתבוננות, לא אבחון מקצועי.',
+        'חבר בין התשובות לדפוס אחד: צורך מרכזי, פחד סמוי, דרך התמודדות, ומה זה אומר בחיי היומיום.',
+        'עגן כל טענה בניסוח מתוך התשובות שכתבת. אל תחזור על התשובות באופן יבש.',
+        'קח בחשבון שם, גיל, מין ומצב משפחתי כהקשר בלבד, בלי סטריאוטיפים.',
+        voiceInstruction(state.voice),
+        '',
+        'כלול את הסעיפים הבאים:',
+        'הארכיטיפ:',
+        'החוט המקשר: לפחות שתי פסקאות.',
+        'עוצמות ומוטיבציות: 3 עד 4 נקודות.',
+        'מנגנוני הגנה ומתחים:',
+        'תובנות לחיים: מה הדפוס מבקש בפועל.',
+        'זוגיות ויחסים בין-אישיים: הצעות מותאמות למצב המשפחתי.',
+        'קריירה ומקום עבודה: לפי הכוחות והרגישויות שעולים מהתשובות.',
+        'טיפים לאורך החיים: 4 עד 5 טיפים קונקרטיים שמתאימים לאדם הזה.',
+        'בשורה התחתונה: משפט או שניים.',
+        '',
+        'התחל עכשיו. אל תשאל שאלות מקדימות.'
+      ].join('\n');
+    }
+
+    function buildFullShareText(name, answers, analysis, profile, accuracyRating) {
+      const profileText = formatProfilePlain(profile);
+      const rating = normalizeRating(accuracyRating);
+      return [
+        `פנימה — התשובות והניתוח של ${name}`,
+        analysisSourceLine(analysis),
+        '════════════════════',
+        '',
+        ...(profileText ? ['【 נתוני פתיחה 】', profileText, ''] : []),
+        ...(rating ? [`דירוג דיוק: ${rating} מתוך 5`, ''] : []),
+        '【 התשובות 】',
+        formatAnswersPlain(answers),
+        '',
+        '════════════════════',
+        '【 ניתוח האישיות 】',
+        formatAnalysisPlain(analysis)
+      ].join('\n');
+    }
+
+    function visibleRecords() {
+      const q = state.archiveQuery.trim().toLowerCase();
+      const filtered = state.records.filter((r) => {
+        if (!q) return true;
+        const blob = [
+          r.name, r.createdAt, r.profile?.age, genderLabel(r.profile), maritalLabel(r.profile),
+          r.analysis?.archetype, r.analysis?.commonThread,
+          r.analysis?.tensions, r.analysis?.bottomLine, r.analysis?.lifeInsights,
+          r.analysis?.relationships, r.analysis?.career,
+          r.accuracyRating ? `דירוג ${r.accuracyRating}` : '',
+          ...(r.analysis?.strengths || []), ...(r.analysis?.lifeTips || []),
+          formatAnswersPlain(r.answers)
+        ].join('\n').toLowerCase();
+        return blob.includes(q);
+      });
+      const copy = [...filtered];
+      if (state.archiveSort === 'old') copy.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+      else if (state.archiveSort === 'name') copy.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'he'));
+      else copy.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      return copy;
+    }
+
+    function csvEscape(val) {
+      const s = String(val ?? '').replace(/\r?\n/g, ' | ').replace(/"/g, '""');
+      return `"${s}"`;
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportAllToCSV() {
+      const list = visibleRecords();
+      if (!list.length) {
+        showToast(state.records.length ? 'אין רשומות שמתאימות לחיפוש' : 'אין עדיין תשובות שמורות לייצוא');
+        return;
+      }
+      const qHeaders = QUESTIONS.flatMap((_, i) => [`שאלה ${i + 1}`, `תשובה ${i + 1}`, `נימוק ${i + 1}`]);
+      const headers = ['שם', 'גיל', 'מין', 'מצב משפחתי', 'תאריך', 'דירוג דיוק', 'ארכיטיפ', 'החוט המקשר', 'עוצמות', 'מתחים', 'תובנות לחיים', 'זוגיות ויחסים', 'קריירה', 'טיפים', 'בשורה התחתונה', 'מקור הניתוח', ...qHeaders];
+      const rows = list.map((r) => {
+        const answerCells = QUESTIONS.map((q, i) => {
+          const item = (r.answers || [])[i] || {};
+          return [csvEscape(item.question || q.question.m), csvEscape(item.answer || ''), csvEscape(item.reason || '')];
+        }).flat();
+        return [
+          csvEscape(r.name), csvEscape(r.profile?.age || ''), csvEscape(genderLabel(r.profile)), csvEscape(maritalLabel(r.profile)),
+          csvEscape(r.createdAt), csvEscape(r.accuracyRating || ''), csvEscape(r.analysis?.archetype || ''),
+          csvEscape(r.analysis?.commonThread || ''), csvEscape((r.analysis?.strengths || []).join(' | ')),
+          csvEscape(r.analysis?.tensions || ''), csvEscape(r.analysis?.lifeInsights || ''),
+          csvEscape(r.analysis?.relationships || ''), csvEscape(r.analysis?.career || ''),
+          csvEscape((r.analysis?.lifeTips || []).join(' | ')), csvEscape(r.analysis?.bottomLine || ''),
+          csvEscape(analysisSourceLine(r.analysis)), ...answerCells
+        ].join(',');
+      });
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const filtered = state.archiveQuery.trim() ? '_filtered' : '';
+      downloadFile(`projective_mirror_all_${dateStr}${filtered}.csv`, '\uFEFF' + [headers.map(csvEscape).join(','), ...rows].join('\n'), 'text/csv;charset=utf-8;');
+      showToast(`קובץ CSV הורד (${list.length} רשומות)`);
+    }
+
+    function exportAllToTXT() {
+      const list = visibleRecords();
+      if (!list.length) {
+        showToast(state.records.length ? 'אין רשומות שמתאימות לחיפוש' : 'אין עדיין תשובות שמורות לייצוא');
+        return;
+      }
+      const sections = list.map((r, i) => [
+        '############################################################',
+        `נשאל #${i + 1}: ${r.name}  |  תאריך: ${r.createdAt}`,
+        formatProfilePlain(r.profile) || '',
+        r.accuracyRating ? `דירוג דיוק: ${r.accuracyRating} מתוך 5` : 'דירוג דיוק: לא דורג',
+        analysisSourceLine(r.analysis),
+        '############################################################',
+        '',
+        '--- התשובות ---',
+        formatAnswersPlain(r.answers),
+        '',
+        '--- הניתוח ---',
+        formatAnalysisPlain(r.analysis),
+        '',
+        ''
+      ].join('\n'));
+      const filterNote = state.archiveQuery.trim()
+        ? `סינון: "${state.archiveQuery.trim()}" · מוצגות ${list.length} מתוך ${state.records.length}`
+        : `סה"כ נשאלים: ${list.length}`;
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const filtered = state.archiveQuery.trim() ? '_filtered' : '';
+      downloadFile(
+        `projective_mirror_report_${dateStr}${filtered}.txt`,
+        '\uFEFF' + ['פנימה — דוח מרוכז של כל התשובות והניתוחים', filterNote, `הופק בתאריך: ${new Date().toLocaleString('he-IL')}`, '', ...sections].join('\n'),
+        'text/plain;charset=utf-8;'
+      );
+      showToast(`דוח טקסט הורד (${list.length} רשומות)`);
+    }
+
+    function exportAllToJSON() {
+      const list = visibleRecords();
+      if (!list.length) {
+        showToast(state.records.length ? 'אין רשומות שמתאימות לחיפוש' : 'אין עדיין תשובות שמורות לייצוא');
+        return;
+      }
+      const dateStr = new Date().toISOString().slice(0, 10);
+      downloadFile(`projective_mirror_backup_${dateStr}.json`, JSON.stringify({ exportedAt: Date.now(), records: list }, null, 2), 'application/json');
+      showToast(`גיבוי JSON הורד (${list.length} רשומות)`);
+    }
+
+    function clipText(text, max = 78) {
+      const t = String(text || '').replace(/\s+/g, ' ').trim();
+      if (!t) return '';
+      if (t.length <= max) return t;
+      return t.slice(0, max - 1).trim() + '…';
+    }
+
+    function cleanAnswer(text) {
+      return String(text || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function timeReading(answer) {
+      const t = cleanAnswer(answer).toLowerCase();
+      if (!t) return '';
+      if (/pause|השה|עצור|עצירה|לעצור|מנוח|נשימ|הפסק/.test(t)) return 'pause';
+      if (/rewind|אחורה|עבר|לחזור|חזרה|שוב/.test(t)) return 'rewind';
+      if (/forward|קדימה|עתיד|לדלג|להאיץ|מהר/.test(t)) return 'forward';
+      return 'custom';
+    }
+
+    function detectThemes(answers) {
+      const blob = (answers || []).map((a) => `${a.answer || ''} ${a.reason || ''}`).join(' ').toLowerCase();
+      return THEMES
+        .map((theme) => ({ id: theme.id, score: theme.words.reduce((n, w) => n + (blob.includes(w) ? 1 : 0), 0) }))
+        .filter((t) => t.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 3)
+        .map((t) => t.id);
+    }
+
+    function archetypeTitle(nature, genre, power, themes) {
+      const asTitle = (s) => {
+        const clean = cleanAnswer(s);
+        const words = clean.split(' ').filter(Boolean);
+        if (!words.length) return '';
+        if (words.length === 1) return `דמות של ${words[0]}`;
+        if (words.length <= 5 && clean.length <= 36) return clean;
+        return words.slice(0, 4).join(' ');
+      };
+      if (themes[0] && themes[1]) return `${themes[0]} לצד ${themes[1]}`;
+      return asTitle(nature) || asTitle(genre) || asTitle(power) || 'מראה של בחירות מדויקות';
+    }
+
+    function voiceInstruction(voice) {
+      if (voice === 'f') return 'פנה אל האדם בלשון נקבה עקבית (את, שלך, בוחרת, נמצאת).';
+      if (voice === 'n') return 'נסח בלי פנייה מגדרית: בלי "אתה" ובלי "את". השתמש בשם או בניסוח כללי.';
+      return 'פנה אל האדם בלשון זכר עקבית (אתה, שלך, בוחר, נמצא).';
+    }
+
+    function you(voice, male, female, neutral) {
+      if (voice === 'f') return female;
+      if (voice === 'n') return neutral;
+      return male;
+    }
+
+    function ageStageLine(age) {
+      if (!age) return '';
+      if (age < 25) return 'הגיל שנמסר מציב את התשובות בשלב של גיבוש זהות, כיוון ועצמאות.';
+      if (age < 40) return 'הגיל שנמסר מציב את התשובות בשלב של בנייה, בחירה והתחייבות.';
+      if (age < 60) return 'הגיל שנמסר מציב את התשובות בשלב של בחינה מחדש של מה שכבר נבנה.';
+      return 'הגיל שנמסר מציב את התשובות בשלב של ניסיון מצטבר, המשכיות ומשמעות.';
+    }
+
+    function profileInsight(profile, answers, themes) {
+      const p = normalizeProfile(profile);
+      if (!profileComplete(p)) return '';
+      const age = parsedAge(p);
+      const blob = (answers || []).map((a) => `${a.answer || ''} ${a.reason || ''}`).join(' ');
+      const bits = [
+        `נתוני הפתיחה נלקחים בחשבון: גיל ${age}, ${genderLabel(p)}, ${maritalLabel(p)}.`,
+        ageStageLine(age)
+      ];
+      if ((p.maritalStatus === 'married' || p.maritalStatus === 'relationship') && /משפחה|ילד|זוגי|בית|בן זוג|בת זוג|אישה|בעל/.test(blob)) {
+        bits.push('בתשובות עולה גם הקשר או הבית, וזה מתיישב עם המצב המשפחתי שנמסר.');
+      } else if (p.maritalStatus === 'single' && (themes || []).includes('חיבור')) {
+        bits.push('לצד המצב המשפחתי הנוכחי, בתשובות מופיע צורך בחיבור.');
+      } else if ((p.maritalStatus === 'divorced' || p.maritalStatus === 'widowed') && ((themes || []).includes('עבר') || (themes || []).includes('חיבור'))) {
+        bits.push('המצב המשפחתי שנמסר מוסיף הקשר לתשובות שנוגעות בעבר, בקשר או בהתחלה מחדש.');
+      }
+      return bits.filter(Boolean).join(' ');
+    }
+
+    function buildLocalAnalysis(name, answers, voice, profile) {
+      const safeName = cleanAnswer(name) || 'הנשאל';
+      const v = voice === 'f' || voice === 'n' ? voice : 'm';
+      const A = (answers || []).map((a) => ({ answer: cleanAnswer(a?.answer), reason: cleanAnswer(a?.reason) }));
+      while (A.length < 7) A.push({ answer: '', reason: '' });
+      const q = (s, n) => clipText(s, n);
+      const themes = detectThemes(A);
+
+      const timeInsight = {
+        pause: 'הבחירה לעצור מעידה שהקצב בחוץ מהיר יותר מהקצב הפנימי, ויש צורך בהשהיה.',
+        rewind: 'המשיכה אחורה מעידה על עבר שעוד לא סגור: געגוע, חרטה, או רגע שרוצים לבדוק שוב.',
+        forward: 'ההרצה קדימה מעידה על משיכה אל מה שעוד לא קרה, ולעיתים על קוצר רוח כלפי ההווה.',
+        custom: 'כפתור שלא נבחר מתוך השלושה המוכרים מעיד על צורך להגדיר את הזמן באופן עצמאי.',
+        '': ''
+      }[timeReading(A[2].answer)];
+
+      const p = normalizeProfile(profile || state.profile);
+      const seeNeed = /רנטגן|לראות|שקיפ|אמת|לחשוף|לדעת|עין|מבט/.test(`${A[0].answer} ${A[0].reason} ${A[1].answer}`);
+      const quietNeed = themes.includes('מנוחה') || themes.includes('ביטחון') || /שקט|מנוח|שינה|יער|עציר/.test(`${A[2].answer} ${A[3].answer} ${A[4].answer} ${A[6].answer}`);
+      const adventure = /הרפתק|הפתע|מסע|דרמ|מתח/.test(A[5].answer);
+
+      const sentences = [];
+      sentences.push(`${safeName}, התשובות לא עומדות כל אחת לחוד. הן חוזרות אל אותו צורך מכמה כיוונים.`);
+      if (A[0].answer) {
+        sentences.push(seeNeed
+          ? `הכוח «${q(A[0].answer)}» מדבר על רצון לראות מעבר למה שמוצג. זה לא רק סקרנות: זו דרך להרגיש בטוח יותר כשיש פחות ערפל.`
+          : `הכוח «${q(A[0].answer)}»${A[0].reason ? `, מתוך «${q(A[0].reason, 70)}»` : ''} מסמן את מה שחסר או את מה שמבקש יותר מקום בחיים.`);
+      }
+      if (A[1].answer) sentences.push(`כשהחדר מתרוקן, על השולחן נשאר «${q(A[1].answer)}». זה מה שמחזיק כשמורידים רעש, תפקידים וציפיות.`);
+      if (A[2].answer) sentences.push(`בשלט החיים נבחר «${q(A[2].answer, 60)}». ${timeInsight}`.trim());
+      if (A[3].answer) sentences.push(`הדימוי «${q(A[3].answer)}» מתאר איך הכוח הפנימי מרגיש כשהוא לא צריך להוכיח את עצמו.`);
+      if (A[4].answer) sentences.push(`החוק «${q(A[4].answer)}» הוא לא רק דעה על העולם. הוא מצביע על מה שכבר עייף או פצוע במפגש עם אנשים.`);
+      if (A[5].answer) sentences.push(`הסיפור מסופר כ«${q(A[5].answer, 90)}». כך נראה הפרק הנוכחי מבפנים: לא רק מה קורה, אלא איך הוא נחווה.`);
+      if (A[6].answer) sentences.push(`ברגע האש נלקח «${q(A[6].answer)}». כשאין זמן להסברים, זה מה שנחשב באמת.`);
+      const profileLine = profileInsight(p, A, themes);
+      if (profileLine) sentences.push(profileLine);
+      if (quietNeed && seeNeed) sentences.push('החיבור בין הרצון לראות בבירור לבין הצורך בשקט הוא לב התמונה: בהירות בלי מנוחה הופכת לדריכות, ומנוחה בלי בהירות משאירה סימני שאלה.');
+      else if (themes.length) sentences.push(`המוטיבים שחוזרים כאן הם ${themes.join(', ')}.`);
+
+      const strengths = [];
+      if (A[0].answer) strengths.push(seeNeed
+        ? `יש יכולת לזהות מה לא נאמר. הכוח «${q(A[0].answer, 70)}» מראה רגישות למה שמסתתר מאחורי המילים.`
+        : `הצורך נאמר בלי טשטוש: «${q(A[0].answer, 90)}».`);
+      if (A[1].answer) strengths.push(`יש עוגן פנימי ברור: «${q(A[1].answer, 80)}». כשהכול מתרוקן, עדיין ידוע מה חשוב.`);
+      if (A[4].answer) strengths.push(`יש מצפן ערכי: «${q(A[4].answer, 80)}». הערך הזה יכול להפוך גם לסטנדרט גבוה כלפי אחרים.`);
+      if (A[6].answer) strengths.push(`ברגע קיצון הבחירה חדה: «${q(A[6].answer, 80)}». זה סימן שיש סדר עדיפויות, גם בלי זמן לחשוב.`);
+      if (A[3].answer && strengths.length < 4) strengths.push(`הדימוי העצמי חי: «${q(A[3].answer, 80)}». יש תמונה של איך הכוח פועל כשהוא טבעי.`);
+      if (!strengths.length) strengths.push('גם בתשובות קצרות יש עמדה: הבחירה במה לגעת, ובמה לא.');
+
+      const tensions = [];
+      if (A[2].answer && A[5].answer) tensions.push(`יש פער בין «${q(A[2].answer, 42)}» לבין הפרק «${q(A[5].answer, 42)}». מצד אחד יש צורך לעצור או לשנות קצב, ומצד שני הסיפור עדיין נחווה כתנועה או כהפתעה.`);
+      if (quietNeed && adventure) tensions.push('המשיכה אל שקט ומנוחה חיה לצד סיפור של הרפתקה או הפתעה. שניהם אמיתיים, והם לא תמיד מבקשים את אותו יום.');
+      if (A[0].answer && A[6].answer) tensions.push(`הכוח «${q(A[0].answer, 36)}» רחב, והחפץ «${q(A[6].answer, 36)}» קרוב לגוף. המתח הוא בין מה שרוצים להבין בעולם לבין מה שצריך כדי להרגיש מוגן.`);
+      if (A[4].answer && A[1].answer) tensions.push(`החוק «${q(A[4].answer, 40)}» מביט אל כולם, והשולחן «${q(A[1].answer, 40)}» מביט פנימה. כשהמבט החוצה חזק, קל לדחות את מה שמונח בשקט אצלך.`);
+      if (!tensions.length) tensions.push('ככל שהתשובות קצרות יותר, כך גדל המשקל של כל מילה. ייתכן שזו זהירות: לא למסור את העומק לפני שיש אמון.');
+
+      const lifeInsights = [
+        quietNeed
+          ? you(v,
+            'נראה שהמערכת שלך מבקשת פחות רעש ויותר מרווח. כשהקצב בחוץ גבוה, ההחלטות נעשות חדות יותר אם יש רגע של עצירה לפניהן.',
+            'נראה שהמערכת שלך מבקשת פחות רעש ויותר מרווח. כשהקצב בחוץ גבוה, ההחלטות נעשות חדות יותר אם יש רגע של עצירה לפניהן.',
+            'נראה שיש בקשה לפחות רעש ויותר מרווח. כשהקצב בחוץ גבוה, ההחלטות נעשות חדות יותר אחרי רגע של עצירה.')
+          : you(v,
+            'התשובות מראות שאתה מחפש כיוון ברור יותר ממה שנראה כלפי חוץ. כדאי לבדוק איפה אתה פועל מתוך הרגל, ואיפה מתוך בחירה.',
+            'התשובות מראות שאת מחפשת כיוון ברור יותר ממה שנראה כלפי חוץ. כדאי לבדוק איפה את פועלת מתוך הרגל, ואיפה מתוך בחירה.',
+            'התשובות מראות חיפוש אחר כיוון ברור יותר ממה שנראה כלפי חוץ. כדאי לבדוק מה נעשה מתוך הרגל ומה מתוך בחירה.'),
+        seeNeed
+          ? 'הצורך לראות בבירור הוא כוח, כל עוד הוא לא הופך לבדיקה מתמדת של אנשים ומצבים. בהירות טובה כשהיא משרתת החלטה, לא כשהיא מחליפה מנוחה.'
+          : 'מה שחוזר בתשובות כדאי לקחת כמצפן לשבוע הקרוב: לא כהגדרה קבועה, אלא כשאלה חיה על מה באמת נחוץ עכשיו.',
+        A[6].answer ? `החפץ «${q(A[6].answer, 50)}» יכול לשמש תזכורת יומיומית: מה מחזיר תחושת בית גם כשהיום עמוס.` : ''
+      ].filter(Boolean).join(' ');
+
+      let relationships;
+      if (p.maritalStatus === 'relationship' || p.maritalStatus === 'married') {
+        relationships = you(v,
+          `בזוגיות, הדפוס כאן מבקש קשר שבו אפשר לראות ולהיראות בלי הצגה. ${quietNeed ? 'שקט משותף, הקשבה בלי למהר לתקן, ומקום לעצור באמצע שיחה יכולים לחזק את הביטחון.' : 'כדאי לבדוק איפה אתה אומר את הצורך במלואו, ואיפה אתה מצפה שיבינו אותו בלי מילים.'} ${seeNeed ? 'הרצון להבין לעומק עוזר כשהוא מגיע כסקרנות, ופחות כשאלון.' : ''}`.trim(),
+          `בזוגיות, הדפוס כאן מבקש קשר שבו אפשר לראות ולהיראות בלי הצגה. ${quietNeed ? 'שקט משותף, הקשבה בלי למהר לתקן, ומקום לעצור באמצע שיחה יכולים לחזק את הביטחון.' : 'כדאי לבדוק איפה את אומרת את הצורך במלואו, ואיפה את מצפה שיבינו אותו בלי מילים.'} ${seeNeed ? 'הרצון להבין לעומק עוזר כשהוא מגיע כסקרנות, ופחות כשאלון.' : ''}`.trim(),
+          `בקשר הזוגי, הדפוס כאן מבקש מקום שבו אפשר לראות ולהיראות בלי הצגה. ${quietNeed ? 'שקט משותף והקשבה בלי למהר לתקן יכולים לחזק את הביטחון.' : 'כדאי לבדוק איפה הצורך נאמר במלואו, ואיפה מצפים שיבינו אותו בלי מילים.'}`
+        );
+      } else if (p.maritalStatus === 'divorced' || p.maritalStatus === 'widowed') {
+        relationships = you(v,
+          `אחרי שינוי במצב המשפחתי, התשובות מצביעות על צורך בקשר שלא דורש ממך לוותר על מה שמחזיק אותך. ${A[6].answer ? `«${q(A[6].answer, 40)}» יכול לסמן מה חייב להישאר גם כשבונים קרבה מחדש.` : 'כדאי לבחור קרבה בקצב שלא מוחק את הצורך במנוחה ובבהירות.'}`,
+          `אחרי שינוי במצב המשפחתי, התשובות מצביעות על צורך בקשר שלא דורש ממך לוותר על מה שמחזיק אותך. ${A[6].answer ? `«${q(A[6].answer, 40)}» יכול לסמן מה חייב להישאר גם כשבונים קרבה מחדש.` : 'כדאי לבחור קרבה בקצב שלא מוחק את הצורך במנוחה ובבהירות.'}`,
+          `אחרי שינוי במצב המשפחתי, התשובות מצביעות על צורך בקשר שלא דורש לוותר על מה שמחזיק. כדאי לבחור קרבה בקצב שלא מוחק מנוחה ובהירות.`
+        );
+      } else {
+        relationships = you(v,
+          `ביחסים, נראה שחשוב לך לדעת עם מי אתה עומד לפני שאתה נפתח עד הסוף. ${seeNeed ? 'היכולת לקרוא אנשים היא יתרון, אם היא לא הופכת למבחן מתמשך.' : 'כדאי לשים לב אם אתה מחכה לביטחון מלא לפני שאתה מראה צורך.'} ${quietNeed ? 'קשר שמתאים לך כנראה יכלול גם מקום לשקט, לא רק לגירוי.' : ''}`,
+          `ביחסים, נראה שחשוב לך לדעת עם מי את עומדת לפני שאת נפתחת עד הסוף. ${seeNeed ? 'היכולת לקרוא אנשים היא יתרון, אם היא לא הופכת למבחן מתמשך.' : 'כדאי לשים לב אם את מחכה לביטחון מלא לפני שאת מראה צורך.'} ${quietNeed ? 'קשר שמתאים לך כנראה יכלול גם מקום לשקט, לא רק לגירוי.' : ''}`,
+          `ביחסים, נראה שחשוב לדעת עם מי עומדים לפני שנפתחים עד הסוף. ${seeNeed ? 'היכולת לקרוא אנשים היא יתרון, אם היא לא הופכת למבחן מתמשך.' : 'כדאי לשים לב אם מחכים לביטחון מלא לפני שמראים צורך.'}`
+        );
+      }
+
+      const career = you(v,
+        `${seeNeed ? 'בעבודה, הכוח שלך יכול לבוא לידי ביטוי במקומות שבהם צריך להבין מה באמת קורה: אבחון, תכנון, מחקר, ניהול או כל תפקיד שדורש ראייה חדה.' : 'בעבודה, כדאי לחפש תפקיד שבו הבחירות שלך מקבלות מקום, ולא רק ביצוע של קצב של אחרים.'} ${quietNeed ? 'סביבה רועשת, עמוסה או בלי גבולות עלולה לשחוק אותך מהר יותר ממה שנראה. כדאי לשמור חלונות של ריכוז ושקט.' : 'כדאי לבדוק אם הקצב הנוכחי מאפשר לך לחשוב, או רק להגיב.'} ${A[4].answer ? `הערך «${q(A[4].answer, 40)}» יכול להפוך גם לקושי מול צוות אם הוא נאמר כדרישה ולא כהזמנה.` : ''}`,
+        `${seeNeed ? 'בעבודה, הכוח שלך יכול לבוא לידי ביטוי במקומות שבהם צריך להבין מה באמת קורה: אבחון, תכנון, מחקר, ניהול או כל תפקיד שדורש ראייה חדה.' : 'בעבודה, כדאי לחפש תפקיד שבו הבחירות שלך מקבלות מקום, ולא רק ביצוע של קצב של אחרים.'} ${quietNeed ? 'סביבה רועשת, עמוסה או בלי גבולות עלולה לשחוק אותך מהר יותר ממה שנראה. כדאי לשמור חלונות של ריכוז ושקט.' : 'כדאי לבדוק אם הקצב הנוכחי מאפשר לך לחשוב, או רק להגיב.'} ${A[4].answer ? `הערך «${q(A[4].answer, 40)}» יכול להפוך גם לקושי מול צוות אם הוא נאמר כדרישה ולא כהזמנה.` : ''}`,
+        `${seeNeed ? 'בעבודה, הכוח יכול לבוא לידי ביטוי במקומות שבהם צריך להבין מה באמת קורה.' : 'בעבודה, כדאי לחפש תפקיד שבו יש מקום לבחירה, ולא רק לקצב של אחרים.'} ${quietNeed ? 'סביבה רועשת או בלי גבולות עלולה לשחוק מהר. כדאי לשמור חלונות של ריכוז ושקט.' : 'כדאי לבדוק אם הקצב הנוכחי מאפשר חשיבה, או רק תגובה.'}`
+      );
+
+      const lifeTips = [
+        quietNeed
+          ? you(v, 'קבע לעצמך עצירה קצרה לפני החלטות גדולות. לא כדי לדחות, אלא כדי לשמוע מה אתה באמת בוחר.', 'קבעי לעצמך עצירה קצרה לפני החלטות גדולות. לא כדי לדחות, אלא כדי לשמוע מה את באמת בוחרת.', 'כדאי לעצור רגע לפני החלטות גדולות, כדי לשמוע מה באמת נבחר.')
+          : you(v, 'בחר פעם ביום פעולה אחת שמתאימה לערך שחזר בתשובות, גם אם היא קטנה.', 'בחרי פעם ביום פעולה אחת שמתאימה לערך שחזר בתשובות, גם אם היא קטנה.', 'כדאי לבחור פעם ביום פעולה אחת שמתאימה לערך שחזר בתשובות.'),
+        seeNeed
+          ? 'כשמשהו לא ברור, שאל שאלה אחת ישירה במקום לנחש לבד את כל התמונה.'
+          : 'כתוב בסוף היום משפט אחד על מה היה חשוב, ומשפט אחד על מה גזל יותר מדי כוח.',
+        A[6].answer
+          ? `שמור על גישה קבועה ל«${q(A[6].answer, 36)}» או למה שהוא מייצג: מנוחה, בית, או תחושת ביטחון.`
+          : 'שמור על דבר אחד קטן שמחזיר אותך לעצמך אחרי יום עמוס.',
+        p.maritalStatus === 'relationship' || p.maritalStatus === 'married'
+          ? 'בשיחה קרובה, אמור קודם מה אתה צריך, ורק אחר כך מה לא עבד.'
+          : 'ביחסים חדשים, בדוק לא רק אם יש משיכה, אלא אם יש מקום להיות בלי הצגה.'
+      ];
+      if (v === 'f' && (p.maritalStatus === 'relationship' || p.maritalStatus === 'married')) {
+        lifeTips[3] = 'בשיחה קרובה, אמרי קודם מה את צריכה, ורק אחר כך מה לא עבד.';
+      } else if (v === 'n' && (p.maritalStatus === 'relationship' || p.maritalStatus === 'married')) {
+        lifeTips[3] = 'בשיחה קרובה, כדאי לומר קודם מה נחוץ, ורק אחר כך מה לא עבד.';
+      } else if (v === 'f') {
+        lifeTips[3] = 'ביחסים חדשים, בדקי לא רק אם יש משיכה, אלא אם יש מקום להיות בלי הצגה.';
+      } else if (v === 'n') {
+        lifeTips[3] = 'ביחסים חדשים, כדאי לבדוק לא רק אם יש משיכה, אלא אם יש מקום להיות בלי הצגה.';
+      }
+
+      const anchor = q(A[6].answer, 52) || q(A[4].answer, 52) || q(A[0].answer, 52);
+      const image = q(A[3].answer, 32);
+      let bottomLine;
+      if (anchor && image) {
+        bottomLine = you(v,
+          `הכיוון שלך עובר דרך «${anchor}» ודרך הדימוי «${image}»: לראות נכון, ואז לשמור על מה שמחזיר אותך לעצמך.`,
+          `הכיוון שלך עובר דרך «${anchor}» ודרך הדימוי «${image}»: לראות נכון, ואז לשמור על מה שמחזיר אותך לעצמך.`,
+          `הכיוון עובר דרך «${anchor}» ודרך הדימוי «${image}»: לראות נכון, ואז לשמור על מה שמחזיר פנימה.`
+        );
+      } else if (anchor) {
+        bottomLine = you(v,
+          `מה שאתה לא מוותר עליו, גם כשצריך לבחור מהר, הוא «${anchor}».`,
+          `מה שאת לא מוותרת עליו, גם כשצריך לבחור מהר, הוא «${anchor}».`,
+          `מה שלא מוותרים עליו כאן הוא «${anchor}».`
+        );
+      } else if (image) bottomLine = `הדימוי שמחזיק את התמונה הוא «${image}».`;
+      else bottomLine = 'גם בלי פירוט ארוך, עצם המענה היא עמדה.';
+
+      return {
+        archetype: archetypeTitle(A[3].answer, A[5].answer, A[0].answer, themes),
+        commonThread: sentences.join(' '),
+        strengths: strengths.slice(0, 4),
+        tensions: tensions.slice(0, 3).join(' '),
+        lifeInsights,
+        relationships,
+        career,
+        lifeTips,
+        bottomLine,
+        source: 'local'
+      };
+    }
+
+    function asTextList(value) {
+      if (Array.isArray(value)) return value.map((s) => cleanAnswer(s)).filter(Boolean);
+      const text = cleanAnswer(value);
+      return text ? [text] : [];
+    }
+
+    function normalizeAnalysis(raw, local) {
+      const a = raw && typeof raw === 'object' ? raw : {};
+      const strengths = asTextList(a.strengths);
+      const lifeTips = asTextList(a.lifeTips);
+      return {
+        archetype: cleanAnswer(a.archetype) || local.archetype,
+        commonThread: cleanAnswer(a.commonThread) || local.commonThread,
+        strengths: strengths.length ? strengths : local.strengths,
+        tensions: cleanAnswer(a.tensions) || local.tensions,
+        lifeInsights: cleanAnswer(a.lifeInsights) || local.lifeInsights,
+        relationships: cleanAnswer(a.relationships) || local.relationships,
+        career: cleanAnswer(a.career) || local.career,
+        lifeTips: lifeTips.length ? lifeTips : local.lifeTips,
+        bottomLine: cleanAnswer(a.bottomLine) || local.bottomLine,
+        source: a.source === 'ai' ? 'ai' : 'local',
+        fallbackReason: a.fallbackReason || '',
+        model: cleanAnswer(a.model) || ''
+      };
+    }
+
+    function ensureDeepAnalysis(analysis, name, answers, profile) {
+      const local = buildLocalAnalysis(name, answers, state.voice, profile);
+      if (!analysis) return local;
+      if (analysis.source === 'ai') return normalizeAnalysis(analysis, local);
+      if (analysis.relationships && analysis.career && (analysis.lifeTips || []).length && analysis.lifeInsights) {
+        return normalizeAnalysis(analysis, local);
+      }
+      return { ...local, fallbackReason: analysis.fallbackReason || '' };
+    }
+
+    function parseModelJson(text) {
+      let raw = String(text || '').trim();
+      if (raw.startsWith('```')) raw = raw.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+      return JSON.parse(raw);
+    }
+
+    function extractModelText(data) {
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const visible = parts.filter((part) => part && part.text && !part.thought).map((part) => part.text);
+      if (visible.length) return visible.join('\n').trim();
+      return parts.map((part) => part && part.text).filter(Boolean).join('\n').trim();
+    }
+
+    async function fetchWithBackoff(url, options, maxRetries = 2) {
+      let delay = 1200;
+      let lastError = null;
+      for (let i = 0; i < maxRetries; i++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 70000);
+        try {
+          const res = await fetch(url, { ...options, signal: controller.signal });
+          if (res.ok) return res;
+          if ([400, 401, 403, 404, 429].includes(res.status)) throw new Error('API rejected the request');
+          lastError = new Error('API request failed');
+        } catch (err) {
+          lastError = err;
+          if (String(err?.message || '').includes('rejected')) throw err;
+        } finally {
+          clearTimeout(timer);
+        }
+        if (i < maxRetries - 1) await new Promise((r) => setTimeout(r, delay));
+        delay *= 2;
+      }
+      throw lastError || new Error('API request failed');
+    }
+
+    async function generateAIAnalysis(name, answers, profile) {
+      const local = buildLocalAnalysis(name, answers, state.voice, profile);
+      const key = getApiKey();
+      if (!key) return local;
+
+      const formattedInput = answers.map((a, i) => {
+        const reasonLine = a.reason?.trim() ? `\nנימוק/המשך: ${a.reason.trim()}` : '';
+        return `שאלה ${i + 1}: ${a.question}\nתשובה: ${a.answer?.trim() || 'לא נכתב'}${reasonLine}`;
+      }).join('\n\n');
+      const profileText = formatProfilePlain(profile) || 'לא נמסרו נתוני פתיחה';
+
+      const systemPrompt = `אתה פסיכולוג מעמיק ואנליטיקאי השלכתי. כתוב בעברית טבעית, חמה, חדה ומכבדת.
+המשימה: לנתח לעומק את 7 התשובות של ${name}, לא לסכם אותן.
+חבר בין התשובות לדפוס אחד: צורך מרכזי, פחד סמוי, דרך התמודדות, ומה זה אומר בחיי היומיום.
+קח בחשבון שם, גיל, מין ומצב משפחתי כהקשר בלבד. בלי סטריאוטיפים ובלי להמציא ביוגרפיה.
+עגן כל טענה בניסוח מתוך התשובות. אל תחזור על התשובות באופן יבש ואל תכתוב משפטי תבנית.
+${voiceInstruction(state.voice)}
+זה ניתוח רפלקטיבי להתבוננות, לא אבחון רפואי ולא תווית קלינית.
+חובה לכלול:
+- ניתוח עומק של החוט המקשר, לפחות שתי פסקאות.
+- תובנות לחיים: מה הדפוס מבקש בפועל.
+- הצעות לזוגיות וליחסים בין-אישיים, מותאמות למצב המשפחתי שנמסר.
+- הצעות לקריירה ולמקום העבודה, לפי הכוחות והרגישויות שעולים מהתשובות.
+- 4 עד 5 טיפים קונקרטיים לאורך החיים, שמתאימים לאדם הזה ולא עצות כלליות.
+החזר JSON בעברית בלבד.`;
+
+      const payloadBase = {
+        contents: [{ parts: [{ text: `נתוני פתיחה:\n${profileText}\n\nלהלן התשובות של ${name}:\n\n${formattedInput}` }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: 'application/json',
+          maxOutputTokens: 8192,
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              archetype: { type: 'STRING' },
+              commonThread: { type: 'STRING' },
+              strengths: { type: 'ARRAY', items: { type: 'STRING' } },
+              tensions: { type: 'STRING' },
+              lifeInsights: { type: 'STRING' },
+              relationships: { type: 'STRING' },
+              career: { type: 'STRING' },
+              lifeTips: { type: 'ARRAY', items: { type: 'STRING' } },
+              bottomLine: { type: 'STRING' }
+            },
+            required: ['archetype', 'commonThread', 'strengths', 'tensions', 'lifeInsights', 'relationships', 'career', 'lifeTips', 'bottomLine']
+          }
+        }
+      };
+
+      for (const model of GEMINI_MODELS) {
+        try {
+          const payload = {
+            ...payloadBase,
+            generationConfig: {
+              ...payloadBase.generationConfig,
+              thinkingConfig: { thinkingLevel: model.thinking }
+            }
+          };
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model.id}:generateContent`;
+          const res = await fetchWithBackoff(apiUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': key
+            },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          const text = extractModelText(data);
+          if (text) return normalizeAnalysis({ ...parseModelJson(text), source: 'ai', model: model.label }, local);
+        } catch {}
+      }
+
+      return normalizeAnalysis({ ...local, source: 'local', fallbackReason: 'ai-failed' }, local);
+    }
+
+    const appEl = document.getElementById('app');
+
+    function render() {
+      const savedY = state.keepScroll ? window.scrollY : null;
+      state.keepScroll = false;
+      if (state.screen === 'intro') renderIntro();
+      else if (state.screen === 'question') renderQuestion();
+      else if (state.screen === 'loading') renderLoading();
+      else if (state.screen === 'results') renderResults();
+      else if (state.screen === 'archive') {
+        if (!state.isAdminAuthenticated) {
+          state.screen = 'intro';
+          renderIntro();
+        } else renderArchive();
+      }
+      if (savedY !== null) window.scrollTo(0, savedY);
+    }
+
+    function renderIntro() {
+      const aiReady = !!getApiKey();
+      const draftReady = hasAnyAnswer() || state.currentQIndex > 0 || !!state.currentAnalysis;
+      const pointThree = aiReady
+        ? 'בסיום מחכה ניתוח עומק בעזרת AI: דפוס אישי, תובנות לחיים, והצעות לזוגיות, לקריירה ולאורך החיים.'
+        : 'בסיום מחכה ניתוח שנבנה מהתשובות עצמן, כולל תובנות לחיים והצעות לזוגיות, לקריירה ולאורך החיים.';
+
+      appEl.innerHTML = `
+        <div class="screen-fade stack">
+          <div class="center">
+            <span class="badge">${aiReady ? 'שאלון השלכתי · ניתוח AI' : 'שאלון השלכתי · ניתוח לפי התשובות'}</span>
+            <h1 class="title">פנימה</h1>
+            <p class="lead">7 שאלות היפותטיות שמייצרות חלון אל הרבדים הפנימיים. זה כלי להתבוננות, לא אבחון מקצועי.</p>
+          </div>
+          <div class="card">
+            <ul class="tips">
+              <li><span class="num">1</span><span><strong>כל התשובות נכונות:</strong> ככל שהתשובות כנות ומקוריות יותר, הניתוח מדויק יותר.</span></li>
+              <li><span class="num">2</span><span><strong>הנימוק הוא המפתח:</strong> משפט קצר של "למה" מוסיף עומק רב.</span></li>
+              <li><span class="num">3</span><span><strong>ניתוח אישי + מדריך פענוח:</strong> ${pointThree}</span></li>
+              <li><span class="num">4</span><span><strong>למי שמעוניין:</strong> טיפים ועוד דברים מעניינים בסוף.</span></li>
+            </ul>
+            <div style="margin-top:1.4rem;border-top:1px solid #27272a;padding-top:1.2rem">
+              <p class="label" style="margin-bottom:0.8rem">שאלון פתיחה</p>
+              <div class="form-stack">
+                <div>
+                  <label for="user-name-input">שם</label>
+                  <input id="user-name-input" class="field" type="text" maxlength="60" value="${escapeHtml(state.profile.name)}" autocomplete="name" />
+                </div>
+                <div>
+                  <label for="user-age-input">גיל</label>
+                  <input id="user-age-input" class="field" type="number" min="16" max="120" inputmode="numeric" value="${escapeHtml(state.profile.age)}" />
+                </div>
+                <div>
+                  <p class="label">מין</p>
+                  <div class="choice-wrap">
+                    ${GENDERS.map((g) => `<button type="button" class="choice ${state.profile.gender === g.id ? 'on' : ''}" data-gender="${g.id}">${g.label}</button>`).join('')}
+                  </div>
+                </div>
+                <div>
+                  <p class="label">מצב משפחתי</p>
+                  <div class="choice-wrap">
+                    ${MARITAL.map((m) => `<button type="button" class="choice ${state.profile.maritalStatus === m.id ? 'on' : ''}" data-marital="${m.id}">${m[voiceKey()]}</button>`).join('')}
+                  </div>
+                </div>
+              </div>
+              <p id="profile-error" class="error hidden">יש למלא שם, גיל, מין ומצב משפחתי כדי להתחיל.</p>
+              <button id="start-btn" class="btn btn-gold" style="width:100%;margin-top:1rem">${draftReady ? 'המשך מהמקום שעצרת' : 'התחל את המסע'}</button>
+              ${draftReady ? '<button id="discard-draft-btn" type="button" class="btn-text" style="width:100%;margin-top:0.7rem">התחל מחדש בלי התשובות השמורות</button>' : ''}
+            </div>
+          </div>
+          <p class="tiny center">התשובות נשמרות במכשיר הזה${state.isFirebaseReady ? ' ומגובות בענן' : ''}. הן לא מוצגות לנשאלים אחרים.</p>
+          <div class="center" style="padding-bottom:1.5rem">
+            <button id="admin-lock-btn" class="lock" title="גישת מנהל" aria-label="גישת מנהל">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+            </button>
+          </div>
+        </div>
+      `;
+
+      const nameInput = document.getElementById('user-name-input');
+      const ageInput = document.getElementById('user-age-input');
+      const profileError = document.getElementById('profile-error');
+      const hideProfileError = () => {
+        if (profileComplete()) profileError.classList.add('hidden');
+      };
+      nameInput.addEventListener('input', (e) => {
+        state.profile.name = e.target.value;
+        state.userName = e.target.value;
+        hideProfileError();
+        scheduleDraft();
+      });
+      ageInput.addEventListener('input', (e) => {
+        state.profile.age = e.target.value;
+        hideProfileError();
+        scheduleDraft();
+      });
+      document.querySelectorAll('[data-gender]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = btn.getAttribute('data-gender');
+          if (!GENDERS.some((g) => g.id === next)) return;
+          state.profile.gender = next;
+          state.voice = voiceFromGender(next);
+          persistDraft();
+          render();
+        });
+      });
+      document.querySelectorAll('[data-marital]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = btn.getAttribute('data-marital');
+          if (!MARITAL.some((m) => m.id === next)) return;
+          state.profile.maritalStatus = next;
+          persistDraft();
+          render();
+        });
+      });
+      const handleStart = () => {
+        state.profile.name = nameInput.value;
+        state.profile.age = ageInput.value;
+        state.userName = nameInput.value.trim();
+        if (!profileComplete()) {
+          profileError.classList.remove('hidden');
+          if (!state.profile.name.trim()) nameInput.focus();
+          else if (parsedAge() === null || parsedAge() < 16 || parsedAge() > 120) ageInput.focus();
+          return;
+        }
+        if (state.currentAnalysis) {
+          state.screen = 'results';
+        } else if (draftReady) {
+          const firstEmpty = state.answers.findIndex((a) => !a.answer.trim());
+          state.currentQIndex = firstEmpty === -1 ? QUESTIONS.length - 1 : firstEmpty;
+          state.screen = 'question';
+        } else {
+          state.currentQIndex = 0;
+          state.screen = 'question';
+        }
+        persistDraft();
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+      document.getElementById('start-btn').addEventListener('click', handleStart);
+      nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleStart(); });
+      const discardBtn = document.getElementById('discard-draft-btn');
+      if (discardBtn) {
+        discardBtn.addEventListener('click', () => {
+          state.profile = blankProfile();
+          state.userName = '';
+          state.answers = blankAnswers();
+          state.currentQIndex = 0;
+          state.currentAnalysis = null;
+          state.openGuideIndex = null;
+          state.showGuide = false;
+          state.currentRecordId = null;
+          state.accuracyRating = null;
+          clearDraft();
+          persistDraft();
+          showToast('הטיוטה נמחקה');
+          render();
+        });
+      }
+      document.getElementById('admin-lock-btn').addEventListener('click', openAdminAuthModal);
+      nameInput.focus();
+    }
+
+    function renderQuestion() {
+      const idx = state.currentQIndex;
+      const q = QUESTIONS[idx];
+      const ansObj = state.answers[idx];
+      const isLast = idx === QUESTIONS.length - 1;
+      const progress = Math.round(((idx + 1) / QUESTIONS.length) * 100);
+      const dots = QUESTIONS.map((_, i) => {
+        const answered = !!state.answers[i].answer.trim();
+        const current = i === idx;
+        const allowed = i <= idx || state.answers.slice(0, i).every((a) => a.answer.trim());
+        const cls = current ? 'now' : answered ? 'done' : '';
+        return `<button type="button" data-jump="${i}" ${allowed ? '' : 'disabled'} aria-label="שאלה ${i + 1}" class="${cls}"><i></i></button>`;
+      }).join('');
+
+      appEl.innerHTML = `
+        <div class="screen-fade stack">
+          <div class="card">
+            <div class="row" style="justify-content:space-between;margin-bottom:0.5rem">
+              <span class="tiny">שאלה ${idx + 1} מתוך ${QUESTIONS.length}</span>
+              <span class="tiny">${escapeHtml(state.userName)}</span>
+            </div>
+            <div class="progress" role="progressbar" aria-valuemin="1" aria-valuemax="${QUESTIONS.length}" aria-valuenow="${idx + 1}"><span style="width:${progress}%"></span></div>
+            <div class="dots">${dots}</div>
+            <h2 class="serif" style="margin:1.2rem 0 0;font-size:1.55rem;line-height:1.4">${escapeHtml(qText(q))}</h2>
+            <div style="margin-top:1.3rem">
+              <label for="main-answer">התשובה שלך</label>
+              <textarea id="main-answer">${escapeHtml(ansObj.answer)}</textarea>
+              <p class="tiny" id="answer-count">${(ansObj.answer || '').length} תווים</p>
+            </div>
+            ${q.hasSecondary ? `
+              <div style="margin-top:1rem">
+                <label for="reason-answer">${escapeHtml(qSecondary(q))}</label>
+                <textarea id="reason-answer" style="min-height:5.2rem">${escapeHtml(ansObj.reason)}</textarea>
+              </div>` : ''}
+            <div class="row" style="margin-top:1.3rem">
+              <button id="prev-btn" class="btn btn-ghost" style="width:34%">חזרה</button>
+              <button id="next-btn" class="btn btn-gold" style="width:66%">${isLast ? 'לניתוח האישי' : 'הבא'}</button>
+            </div>
+            <p class="tiny center" style="margin-top:0.8rem">הטיוטה נשמרת אוטומטית במכשיר · Ctrl+Enter ממשיך</p>
+          </div>
+        </div>
+      `;
+
+      const mainEl = document.getElementById('main-answer');
+      const reasonEl = document.getElementById('reason-answer');
+      const countEl = document.getElementById('answer-count');
+      mainEl.addEventListener('input', (e) => {
+        state.answers[idx].answer = e.target.value;
+        state.answers[idx].question = qText(q);
+        countEl.textContent = `${e.target.value.length} תווים`;
+        scheduleDraft();
+      });
+      if (reasonEl) {
+        reasonEl.addEventListener('input', (e) => {
+          state.answers[idx].reason = e.target.value;
+          scheduleDraft();
+        });
+      }
+      const goNext = async () => {
+        if (!state.answers[idx].answer.trim()) {
+          showToast('כדאי לכתוב תשובה לפני שממשיכים');
+          mainEl.focus();
+          return;
+        }
+        if (isLast) {
+          persistDraft();
+          await runAnalysisFlow();
+        } else {
+          state.currentQIndex += 1;
+          persistDraft();
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      };
+      document.querySelectorAll('[data-jump]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (btn.disabled) return;
+          const i = Number(btn.getAttribute('data-jump'));
+          if (!Number.isInteger(i) || i === idx) return;
+          state.currentQIndex = i;
+          persistDraft();
+          render();
+        });
+      });
+      document.getElementById('prev-btn').addEventListener('click', () => {
+        state.screen = idx === 0 ? 'intro' : 'question';
+        if (idx > 0) state.currentQIndex -= 1;
+        persistDraft();
+        render();
+      });
+      document.getElementById('next-btn').addEventListener('click', goNext);
+      mainEl.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') goNext();
+      });
+      mainEl.focus();
+    }
+
+    async function runAnalysisFlow() {
+      if (state.analyzing) return;
+      state.analyzing = true;
+      state.screen = 'loading';
+      render();
+      try {
+        const analysis = await generateAIAnalysis(state.userName.trim(), state.answers, state.profile);
+        state.currentAnalysis = analysis;
+        state.accuracyRating = null;
+        const now = new Date();
+        const record = {
+          id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          name: state.userName.trim(),
+          profile: JSON.parse(JSON.stringify(state.profile)),
+          createdAt: now.toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' }),
+          timestamp: now.getTime(),
+          answers: JSON.parse(JSON.stringify(state.answers)),
+          analysis
+        };
+        state.currentRecordId = record.id;
+        await saveRecord(record);
+        state.screen = 'results';
+        persistDraft();
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } finally {
+        state.analyzing = false;
+      }
+    }
+
+    function renderLoading() {
+      const line = you(voiceKey(), 'מנתח את התשובות שלך...', 'מנתחת את התשובות שלך...', 'הניתוח של התשובות מתבצע...');
+      appEl.innerHTML = `
+        <div class="screen-fade center" style="padding:4rem 0">
+          <div class="loader" style="margin:0 auto"></div>
+          <h2 class="serif" style="margin-top:1.4rem">${line}</h2>
+          <p class="muted small">${getApiKey() ? 'הניתוח רץ ב-AI. זה יכול לקחת עד דקה.' : `מעמיקים בתשובות של ${escapeHtml(state.userName)} ומחברים תובנות לחיים`}</p>
+        </div>
+      `;
+    }
+
+    function savedLine() {
+      if (state.isFirebaseReady) return 'נשמר במכשיר וגובה בענן';
+      return 'נשמר במכשיר הזה';
+    }
+
+    function renderResults() {
+      if (state.currentAnalysis) {
+        const before = JSON.stringify(state.currentAnalysis);
+        state.currentAnalysis = ensureDeepAnalysis(state.currentAnalysis, state.userName, state.answers, state.profile);
+        if (JSON.stringify(state.currentAnalysis) !== before) persistDraft();
+      }
+      const analysis = state.currentAnalysis;
+      if (!analysis) {
+        state.screen = 'intro';
+        render();
+        return;
+      }
+      const guideItemsHtml = QUESTIONS.map((q, idx) => {
+        const isOpen = state.openGuideIndex === idx;
+        return `
+          <div class="acc-item">
+            <button class="acc" data-guide-idx="${idx}"><span>${escapeHtml(q.guideTitle)}</span><span>${isOpen ? '▴' : '▾'}</span></button>
+            ${isOpen ? `<p class="muted small" style="padding-bottom:0.9rem">${escapeHtml(q.guideDesc)}</p>` : ''}
+          </div>`;
+      }).join('');
+
+      appEl.innerHTML = `
+        <div class="screen-fade stack">
+          <div class="center">
+            <span class="badge ok">${savedLine()}</span>
+            <h1 class="title" style="font-size:clamp(1.7rem,5vw,2.3rem)">הניתוח מוכן, ${escapeHtml(state.userName)}</h1>
+            <p class="tiny">${escapeHtml(profileSummary(state.profile))}</p>
+            <p class="tiny">${escapeHtml(analysisSourceLine(analysis))}</p>
+            <p class="tiny">ניתוח השלכתי להתבוננות, לא אבחון מקצועי.</p>
+          </div>
+          <div class="card gold analysis">
+            <div class="center" style="border-bottom:1px solid #27272a;padding-bottom:1rem">
+              <p class="tiny" style="color:var(--gold-2)">הארכיטיפ</p>
+              <h2 class="serif" style="margin:0.3rem 0 0">${escapeHtml(analysis.archetype)}</h2>
+            </div>
+            <div style="margin-top:1.1rem">
+              <h3>החוט המקשר</h3>
+              <p>${escapeHtml(analysis.commonThread)}</p>
+              <h3>עוצמות ומוטיבציות</h3>
+              <ul>${(analysis.strengths || []).map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
+              <h3>מנגנוני הגנה ומתחים</h3>
+              <p>${escapeHtml(analysis.tensions)}</p>
+              <h3>תובנות לחיים</h3>
+              <p>${escapeHtml(analysis.lifeInsights || '')}</p>
+              <h3>זוגיות ויחסים בין-אישיים</h3>
+              <p>${escapeHtml(analysis.relationships || '')}</p>
+              <h3>קריירה ומקום עבודה</h3>
+              <p>${escapeHtml(analysis.career || '')}</p>
+              <h3>טיפים לאורך החיים</h3>
+              <ul>${(analysis.lifeTips || []).map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
+              <div class="bottom">
+                <p class="tiny" style="color:var(--gold-2);margin:0">בשורה התחתונה</p>
+                <p class="serif" style="margin:0.35rem 0 0;font-size:1.15rem">${escapeHtml(analysis.bottomLine)}</p>
+              </div>
+            </div>
+          </div>
+          <div class="stack" style="padding:0;gap:0.7rem">
+            <div class="rating-box">
+              <p class="btn btn-green rating-title">עד כמה זה היה מדויק?</p>
+              <div class="rating-row" role="group" aria-label="דירוג דיוק הניתוח">
+                ${[1, 2, 3, 4, 5].map((n) => `
+                  <button type="button" class="choice rating-btn ${state.accuracyRating === n ? 'on' : ''}" data-rating="${n}" aria-pressed="${state.accuracyRating === n}">
+                    ${n}<span>${['בכלל לא', 'מעט', 'חלקית', 'די', 'מאוד'][n - 1]}</span>
+                  </button>`).join('')}
+              </div>
+            </div>
+            <button id="toggle-guide" class="btn btn-green">מה חושפת כל אחת מ-7 השאלות? ${state.showGuide ? '▴' : '▾'}</button>
+            ${state.showGuide ? `<div class="card accordion">${guideItemsHtml}</div>` : ''}
+            <button id="whatsapp-btn" class="btn btn-green">שתפו את הניתוח עם חבר/ה</button>
+            <button id="invite-btn" class="btn btn-green btn-wrap">אהבתם ? שלחו את השאלון למישהו שחשוב לכם ובקשו ממנו שישתף אתכם בניתוח שקיבל</button>
+            <button id="chat-exam-btn" class="btn btn-green">בחן את הצ'אט שלך</button>
+            <button id="restart-btn" class="btn btn-line">התחל מחדש</button>
+          </div>
+        </div>
+      `;
+
+      document.querySelectorAll('[data-rating]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          saveAccuracyRating(Number(btn.getAttribute('data-rating')));
+        });
+      });
+      document.getElementById('toggle-guide').addEventListener('click', () => {
+        state.showGuide = !state.showGuide;
+        if (!state.showGuide) state.openGuideIndex = null;
+        state.keepScroll = true;
+        persistDraft();
+        render();
+      });
+      document.querySelectorAll('[data-guide-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-guide-idx'));
+          state.openGuideIndex = state.openGuideIndex === i ? null : i;
+          state.keepScroll = true;
+          render();
+        });
+      });
+
+      const analysisShareText = buildAnalysisShareText(state.userName, analysis);
+      document.getElementById('whatsapp-btn').addEventListener('click', () => {
+        window.open(`https://wa.me/?text=${encodeURIComponent(analysisShareText)}`, '_blank', 'noopener,noreferrer');
+      });
+      document.getElementById('invite-btn').addEventListener('click', () => {
+        window.open(`https://wa.me/?text=${encodeURIComponent(buildQuestionnaireInviteText())}`, '_blank', 'noopener,noreferrer');
+      });
+      document.getElementById('chat-exam-btn').addEventListener('click', () => {
+        openChatExamPrompt();
+      });
+      document.getElementById('restart-btn').addEventListener('click', () => {
+        openConfirmModal('התחלה מחדש', 'להתחיל שאלון חדש? הניתוח הנוכחי יישאר שמור בארכיון המנהל.', () => {
+          state.userName = '';
+          state.profile = blankProfile();
+          state.currentQIndex = 0;
+          state.answers = blankAnswers();
+          state.currentAnalysis = null;
+          state.openGuideIndex = null;
+          state.showGuide = false;
+          state.currentRecordId = null;
+          state.accuracyRating = null;
+          state.screen = 'intro';
+          clearDraft();
+          render();
+        }, 'התחל מחדש');
+      });
+    }
+
+    function renderArchive() {
+      const list = visibleRecords();
+      const aiCount = state.records.filter((r) => r.analysis?.source === 'ai').length;
+      const recordsHtml = list.length === 0
+        ? `<div class="card center muted">${state.records.length ? 'אין רשומות שמתאימות לחיפוש.' : 'אין עדיין תשובות שמורות בארכיון.'}</div>`
+        : list.map((r) => {
+            const isExpanded = state.expandedArchiveId === r.id;
+            return `
+              <div class="record">
+                <div class="row" style="justify-content:space-between;align-items:flex-start">
+                  <div>
+                    <strong>${escapeHtml(r.name)}</strong>
+                    <p class="tiny">${escapeHtml(r.createdAt || '')} · ${escapeHtml(profileSummary(r.profile) || r.name)} · ${escapeHtml(r.analysis?.archetype || '')}${r.accuracyRating ? ` · דירוג ${r.accuracyRating}/5` : ''}</p>
+                  </div>
+                  <div class="row">
+                    <button data-toggle-rec="${escapeHtml(r.id)}" class="btn btn-ghost" style="padding:0.4rem 0.7rem;font-size:0.75rem">${isExpanded ? 'סגור' : 'צפה'}</button>
+                    <button data-del-rec="${escapeHtml(r.id)}" class="btn btn-danger" style="padding:0.4rem 0.7rem;font-size:0.75rem">מחק</button>
+                  </div>
+                </div>
+                ${isExpanded ? `
+                  <div style="margin-top:0.9rem;border-top:1px solid #27272a;padding-top:0.9rem">
+                    ${formatProfilePlain(r.profile) ? `<p class="tiny" style="color:var(--gold-2)">נתוני פתיחה</p><pre class="block">${escapeHtml(formatProfilePlain(r.profile))}</pre>` : ''}
+                    <p class="tiny" style="color:var(--gold-2);margin-top:0.8rem">דירוג דיוק</p>
+                    <pre class="block">${r.accuracyRating ? `${r.accuracyRating} מתוך 5` : 'לא דורג'}</pre>
+                    <p class="tiny" style="color:var(--gold-2);margin-top:0.8rem">התשובות</p>
+                    <pre class="block">${escapeHtml(formatAnswersPlain(r.answers))}</pre>
+                    <p class="tiny" style="color:var(--gold-2);margin-top:0.8rem">הניתוח</p>
+                    <pre class="block">${escapeHtml(formatAnalysisPlain(r.analysis))}</pre>
+                    <button data-copy-rec="${escapeHtml(r.id)}" class="btn btn-ghost" style="width:100%;margin-top:0.8rem">העתק את הרשומה של ${escapeHtml(r.name)}</button>
+                  </div>` : ''}
+              </div>`;
+          }).join('');
+
+      const settingsHtml = `
+        <div class="card">
+          <h3 style="margin-top:0">מפתח Gemini לניתוח AI</h3>
+          <p class="muted small">המפתח נשמר רק במכשיר הזה. עם מפתח, הניתוח נוצר ב-Gemini Helium או במודל זמין אחר. בלי מפתח, הניתוח נבנה מהתשובות עצמן.</p>
+          <input id="gemini-key-input" class="field" type="password" autocomplete="off" placeholder="${getApiKey() ? 'מפתח שמור במכשיר' : 'הדביקו כאן מפתח API'}" />
+          <div class="grid-2" style="margin-top:0.7rem">
+            <button id="save-gemini-btn" class="btn btn-gold">שמור מפתח</button>
+            <button id="clear-gemini-btn" class="btn btn-ghost">מחק מפתח</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">שמירה בענן עם Firebase</h3>
+          <p class="muted small">${state.isFirebaseReady ? 'החיבור לענן פעיל.' : 'כרגע השמירה היא במכשיר. אפשר להדביק כאן את אובייקט ההגדרות של Firebase.'}</p>
+          <textarea id="firebase-config-input" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+          <button id="save-firebase-btn" class="btn btn-gold" style="width:100%;margin-top:0.7rem">שמור הגדרות ענן ורענן</button>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">החלפת סיסמת מנהל</h3>
+          <input id="new-pin-input" class="field" type="password" placeholder="סיסמה חדשה, לפחות 4 תווים" />
+          <button id="save-pin-btn" class="btn btn-ghost" style="width:100%;margin-top:0.7rem">עדכן סיסמה</button>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">גיבוי ושחזור</h3>
+          <div class="grid-2">
+            <button id="export-json-btn" class="btn btn-gold">הורד גיבוי JSON</button>
+            <label class="btn btn-ghost" style="display:grid;place-items:center">ייבוא גיבוי<input id="import-json-input" type="file" accept="application/json" hidden /></label>
+          </div>
+        </div>
+      `;
+
+      appEl.innerHTML = `
+        <div class="screen-fade stack">
+          <div class="row" style="justify-content:space-between">
+            <div>
+              <h1 class="serif" style="margin:0;font-size:1.8rem">ארכיון מנהל</h1>
+              <p class="tiny">סה"כ ${state.records.length} נשאלים שמורים</p>
+            </div>
+            <button id="admin-logout-btn" class="btn btn-ghost" style="padding:0.55rem 0.8rem;font-size:0.75rem">התנתק</button>
+          </div>
+          <div class="statgrid">
+            <div class="stat"><b>${state.records.length}</b><span class="tiny">רשומות</span></div>
+            <div class="stat"><b>${aiCount}</b><span class="tiny">ניתוחי AI</span></div>
+            <div class="stat"><b>${state.isFirebaseReady ? 'ענן' : 'מכשיר'}</b><span class="tiny">שמירה</span></div>
+          </div>
+          <div class="grid-2">
+            <button id="tab-records" class="btn ${state.adminTab === 'records' ? 'btn-gold' : 'btn-ghost'}">רשומות וייצוא</button>
+            <button id="tab-settings" class="btn ${state.adminTab === 'settings' ? 'btn-gold' : 'btn-ghost'}">הגדרות</button>
+          </div>
+          ${state.adminTab === 'settings' ? settingsHtml : `
+            <div class="grid-2">
+              <button id="export-csv-btn" class="btn btn-gold">הורד CSV ל-Excel</button>
+              <button id="export-txt-btn" class="btn btn-ghost">הורד דוח TXT</button>
+            </div>
+            <div class="toolbar">
+              <input id="archive-search" class="field" type="search" placeholder="חיפוש לפי שם, גיל, תשובה או ארכיטיפ" value="${escapeHtml(state.archiveQuery)}" />
+              <select id="archive-sort">
+                <option value="new" ${state.archiveSort === 'new' ? 'selected' : ''}>חדש לישן</option>
+                <option value="old" ${state.archiveSort === 'old' ? 'selected' : ''}>ישן לחדש</option>
+                <option value="name" ${state.archiveSort === 'name' ? 'selected' : ''}>לפי שם</option>
+              </select>
+            </div>
+            <div class="stack" style="padding:0">${recordsHtml}</div>
+          `}
+        </div>
+      `;
+
+      document.getElementById('admin-logout-btn').addEventListener('click', () => {
+        state.isAdminAuthenticated = false;
+        state.records = [];
+        state.expandedArchiveId = null;
+        state.archiveQuery = '';
+        state.screen = 'intro';
+        showToast('התנתקת ממצב מנהל');
+        render();
+      });
+      document.getElementById('tab-records').addEventListener('click', () => { state.adminTab = 'records'; render(); });
+      document.getElementById('tab-settings').addEventListener('click', () => { state.adminTab = 'settings'; render(); });
+
+      if (state.adminTab === 'settings') {
+        document.getElementById('save-gemini-btn').addEventListener('click', () => {
+          const val = document.getElementById('gemini-key-input').value.trim();
+          if (!val) { showToast('יש להדביק מפתח'); return; }
+          setApiKey(val);
+          showToast('מפתח AI נשמר במכשיר');
+          render();
+        });
+        document.getElementById('clear-gemini-btn').addEventListener('click', () => {
+          setApiKey('');
+          showToast('מפתח AI נמחק');
+          render();
+        });
+        document.getElementById('save-firebase-btn').addEventListener('click', () => {
+          try {
+            const parsed = JSON.parse(document.getElementById('firebase-config-input').value);
+            if (!parsed.apiKey || !parsed.projectId) throw new Error('missing');
+            localStorage.setItem(FIREBASE_LOCAL_KEY, JSON.stringify(parsed));
+            showToast('ההגדרות נשמרו. מרענן...');
+            setTimeout(() => location.reload(), 600);
+          } catch {
+            showToast('הגדרות Firebase לא תקינות');
+          }
+        });
+        document.getElementById('save-pin-btn').addEventListener('click', async () => {
+          const val = document.getElementById('new-pin-input').value.trim();
+          if (val.length < 4) { showToast('יש להזין לפחות 4 תווים'); return; }
+          const salt = randomSalt();
+          await setStoredAdminRecord(await hashPin(val, salt), salt);
+          showToast('סיסמת המנהל עודכנה');
+        });
+        document.getElementById('export-json-btn').addEventListener('click', exportAllToJSON);
+        document.getElementById('import-json-input').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const parsed = JSON.parse(await file.text());
+            const incoming = Array.isArray(parsed) ? parsed : parsed.records;
+            if (!Array.isArray(incoming)) throw new Error('bad');
+            const map = new Map(getLocalRecords().map((r) => [r.id, r]));
+            incoming.forEach((r) => { if (r && r.id) map.set(r.id, r); });
+            const merged = Array.from(map.values());
+            saveLocalRecords(merged);
+            state.records = merged;
+            showToast(`יובאו ${incoming.length} רשומות`);
+            state.adminTab = 'records';
+            render();
+          } catch {
+            showToast('קובץ הגיבוי לא תקין');
+          }
+        });
+        return;
+      }
+
+      document.getElementById('export-csv-btn').addEventListener('click', exportAllToCSV);
+      document.getElementById('export-txt-btn').addEventListener('click', exportAllToTXT);
+      const search = document.getElementById('archive-search');
+      search.addEventListener('input', (e) => {
+        state.archiveQuery = e.target.value;
+        state.archiveCaret = e.target.selectionStart || 0;
+        state.keepScroll = true;
+        render();
+        const again = document.getElementById('archive-search');
+        if (again) {
+          again.focus();
+          again.setSelectionRange(state.archiveCaret, state.archiveCaret);
+        }
+      });
+      document.getElementById('archive-sort').addEventListener('change', (e) => {
+        state.archiveSort = e.target.value;
+        render();
+      });
+      document.querySelectorAll('[data-toggle-rec]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-toggle-rec');
+          state.expandedArchiveId = state.expandedArchiveId === id ? null : id;
+          state.keepScroll = true;
+          render();
+        });
+      });
+      document.querySelectorAll('[data-copy-rec]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const rec = state.records.find((r) => r.id === btn.getAttribute('data-copy-rec'));
+          if (!rec) return;
+          const ok = await copyTextToClipboard(buildFullShareText(rec.name, rec.answers, rec.analysis, rec.profile, rec.accuracyRating));
+          showToast(ok ? `הרשומה של ${rec.name} הועתקה` : 'לא ניתן להעתיק כעת');
+        });
+      });
+      document.querySelectorAll('[data-del-rec]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const rec = state.records.find((r) => r.id === btn.getAttribute('data-del-rec'));
+          if (!rec) return;
+          openConfirmModal('מחיקת רשומה', `האם למחוק לצמיתות את התשובות והניתוח של ${rec.name}?`, async () => {
+            await deleteRecordById(rec.id);
+            if (state.expandedArchiveId === rec.id) state.expandedArchiveId = null;
+            showToast('הרשומה נמחקה');
+            render();
+          }, 'מחק');
+        });
+      });
+    }
+
+    function closeModal() {
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.remove('show');
+      const box = document.getElementById('modal-box');
+      if (box) box.style.width = '';
+    }
+
+    async function openChatExamPrompt() {
+      const prompt = buildChatExamPrompt();
+      const copied = await copyTextToClipboard(prompt);
+      const overlay = document.getElementById('modal-overlay');
+      const box = document.getElementById('modal-box');
+      box.style.width = 'min(100%, 34rem)';
+      box.innerHTML = `
+        <h3 class="serif" style="margin:0">הפרומפט מוכן</h3>
+        <p class="muted small">הדביקו אותו בכל צ'אט AI. הצ'אט יענה על השאלון לפי מה שהוא מכיר עליכם, ויכתוב גם את הניתוח.</p>
+        <textarea id="chat-exam-prompt" class="field" readonly style="margin-top:0.9rem;min-height:14rem;font-size:0.85rem">${escapeHtml(prompt)}</textarea>
+        <div class="row" style="margin-top:1rem">
+          <button id="chat-exam-close" class="btn btn-ghost" style="width:50%">סגור</button>
+          <button id="chat-exam-copy" class="btn btn-gold" style="width:50%">העתק שוב</button>
+        </div>
+      `;
+      overlay.classList.add('show');
+      showToast(copied ? 'הפרומפט הועתק. הדביקו אותו בצ\'אט' : 'העתיקו את הפרומפט מהחלון');
+      document.getElementById('chat-exam-close').onclick = closeModal;
+      document.getElementById('chat-exam-copy').onclick = async () => {
+        const ok = await copyTextToClipboard(prompt);
+        showToast(ok ? 'הפרומפט הועתק שוב' : 'לא ניתן להעתיק כעת');
+      };
+    }
+
+    async function openAdminAuthModal() {
+      const overlay = document.getElementById('modal-overlay');
+      const box = document.getElementById('modal-box');
+      const existing = await getStoredAdminRecord();
+      const isSetupMode = !existing;
+
+      box.innerHTML = `
+        <div class="center">
+          <h3 class="serif" style="margin:0">${isSetupMode ? 'הגדרת גישת מנהל' : 'גישת מנהל בלבד'}</h3>
+          <p class="muted small">${isSetupMode ? 'הגדירו סיסמה או קוד PIN. רק מי שיודע אותו ייכנס לארכיון.' : 'הזינו את סיסמת המנהל כדי לצפות בארכיון.'}</p>
+        </div>
+        <input id="admin-pin-input" class="field" type="password" autocomplete="off" style="margin-top:1rem;text-align:center" />
+        <p id="admin-pin-error" class="error hidden center"></p>
+        <div class="row" style="margin-top:1rem">
+          <button id="admin-cancel-btn" class="btn btn-ghost" style="width:50%">ביטול</button>
+          <button id="admin-submit-btn" class="btn btn-gold" style="width:50%">${isSetupMode ? 'שמור וכניסה' : 'כניסה'}</button>
+        </div>
+      `;
+      overlay.classList.add('show');
+      const pinInput = document.getElementById('admin-pin-input');
+      const pinError = document.getElementById('admin-pin-error');
+      setTimeout(() => pinInput.focus(), 50);
+
+      const submit = async () => {
+        const val = pinInput.value.trim();
+        if (val.length < 4) {
+          pinError.textContent = 'יש להזין לפחות 4 תווים.';
+          pinError.classList.remove('hidden');
+          return;
+        }
+        if (isSetupMode) {
+          const salt = randomSalt();
+          await setStoredAdminRecord(await hashPin(val, salt), salt);
+          state.isAdminAuthenticated = true;
+          closeModal();
+          await loadAllRecords();
+          state.screen = 'archive';
+          showToast('גישת מנהל הוגדרה בהצלחה');
+          render();
+          return;
+        }
+        const entered = existing.salt ? await hashPin(val, existing.salt) : await sha256(val);
+        if (entered === existing.hash) {
+          if (!existing.salt) {
+            const salt = randomSalt();
+            await setStoredAdminRecord(await hashPin(val, salt), salt);
+          }
+          state.isAdminAuthenticated = true;
+          closeModal();
+          await loadAllRecords();
+          state.screen = 'archive';
+          render();
+        } else {
+          pinError.textContent = 'סיסמה שגויה. הגישה נדחתה.';
+          pinError.classList.remove('hidden');
+          pinInput.select();
+        }
+      };
+
+      document.getElementById('admin-cancel-btn').onclick = closeModal;
+      document.getElementById('admin-submit-btn').onclick = submit;
+      pinInput.onkeydown = (e) => { if (e.key === 'Enter') submit(); };
+    }
+
+    function openConfirmModal(title, message, onConfirm, confirmLabel = 'אישור') {
+      const overlay = document.getElementById('modal-overlay');
+      const box = document.getElementById('modal-box');
+      box.innerHTML = `
+        <h3 class="serif" style="margin:0">${escapeHtml(title)}</h3>
+        <p class="muted small">${escapeHtml(message)}</p>
+        <div class="row" style="margin-top:1.2rem">
+          <button id="modal-cancel" class="btn btn-ghost" style="width:50%">ביטול</button>
+          <button id="modal-confirm" class="btn btn-gold" style="width:50%;background:${confirmLabel === 'מחק' ? '#e11d48' : ''};color:${confirmLabel === 'מחק' ? 'white' : ''}">${escapeHtml(confirmLabel)}</button>
+        </div>
+      `;
+      overlay.classList.add('show');
+      document.getElementById('modal-cancel').onclick = closeModal;
+      document.getElementById('modal-confirm').onclick = () => {
+        closeModal();
+        onConfirm();
+      };
+    }
+
+    document.getElementById('modal-overlay').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-overlay') closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    (async function init() {
+      loadDraft();
+      render();
+      await initFirebase();
+      if (state.isFirebaseReady) render();
+    })();
+  </script>
+</body>
+</html>

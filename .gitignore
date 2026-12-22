@@ -1,0 +1,16 @@
+# Local secrets and overrides
+config.js
+.env
+.env.*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# Deploy tooling
+node_modules/
+.netlify/
+.firebase/
+.vercel/
