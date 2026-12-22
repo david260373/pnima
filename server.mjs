@@ -174,6 +174,7 @@ ${voiceInstruction(body?.voice)}
   });
 
   let lastMessage = '';
+  let sawQuotaError = false;
   for (const model of MODELS) {
     try {
       const interaction = await ai.interactions.create({
@@ -204,15 +205,19 @@ ${voiceInstruction(body?.voice)}
         };
       }
       if (isQuotaError(err)) {
-        return {
-          status: 429,
-          body: {
-            error: 'quota-exceeded',
-            message: 'Gemini API quota exceeded. Please try again later or check your API key tier in Settings > Secrets.'
-          }
-        };
+        sawQuotaError = true;
+        continue;
       }
     }
+  }
+  if (sawQuotaError) {
+    return {
+      status: 429,
+      body: {
+        error: 'quota-exceeded',
+        message: 'Gemini API quota exceeded. Please try again later or select a billing-enabled API key in Settings > Secrets.'
+      }
+    };
   }
   return { status: 502, body: { error: 'ai-failed', message: lastMessage || 'Analysis failed.' } };
 }
@@ -275,5 +280,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`pnima listening on ${PORT}`);
+  console.log(`pnima listening on ${PORT} (geminiReady=${!!geminiKey()})`);
 });

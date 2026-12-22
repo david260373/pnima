@@ -376,10 +376,8 @@
     const ADMIN_SALT_KEY = 'projective_mirror_admin_salt_v1';
     const API_KEY = '';
     const GEMINI_MODELS = [
-      { id: 'gemini-helium', thinking: 'HIGH', label: 'Gemini Helium' },
-      { id: 'gemini-4-carbon', thinking: 'HIGH', label: 'Gemini Carbon' },
-      { id: 'gemini-3.8-flash', thinking: 'HIGH', label: 'Gemini 3.8 Flash' },
-      { id: 'gemini-4-neon', thinking: 'HIGH', label: 'Gemini Neon' }
+      { id: 'gemini-helium', label: 'Gemini Helium' },
+      { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite' }
     ];
 
     const QUESTIONS = [
@@ -518,6 +516,8 @@
       showGuide: false,
       expandedArchiveId: null,
       isFirebaseReady: false,
+      firebaseConfigured: false,
+      firebaseAuthError: '',
       firebaseUser: null,
       isAdminAuthenticated: false,
       voice: 'm',
@@ -678,7 +678,7 @@
       } catch {}
     }
 
-    function getFirebaseConfig() {
+    async function getFirebaseConfig() {
       try {
         if (typeof window.__firebase_config === 'string' && window.__firebase_config.trim()) {
           const parsed = JSON.parse(window.__firebase_config);
@@ -688,6 +688,13 @@
       try {
         const local = JSON.parse(localStorage.getItem(FIREBASE_LOCAL_KEY) || 'null');
         if (local && local.apiKey && local.projectId) return local;
+      } catch {}
+      try {
+        const res = await fetch('/firebase-applet-config.json', { cache: 'no-store' });
+        if (res.ok) {
+          const parsed = await res.json();
+          if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+        }
       } catch {}
       return null;
     }
@@ -764,8 +771,81 @@
 
     let db = null;
     let auth = null;
+    let authApi = null;
     let firestoreApi = null;
+    const ADMIN_EMAIL = 'schain.david@gmail.com';
     const appId = typeof window.__app_id !== 'undefined' ? window.__app_id : 'projective-mirror-app';
+
+    const OperationType = {
+      CREATE: 'create',
+      UPDATE: 'update',
+      DELETE: 'delete',
+      LIST: 'list',
+      GET: 'get',
+      WRITE: 'write'
+    };
+
+    function handleFirestoreError(error, operationType, path) {
+      const errInfo = {
+        error: error instanceof Error ? error.message : String(error),
+        authInfo: {
+          userId: auth?.currentUser?.uid || null,
+          email: auth?.currentUser?.email || null,
+          emailVerified: auth?.currentUser?.emailVerified || false,
+          isAnonymous: auth?.currentUser?.isAnonymous || false,
+          tenantId: auth?.currentUser?.tenantId || null,
+          providerInfo: (auth?.currentUser?.providerData || []).map((provider) => ({
+            providerId: provider.providerId,
+            email: provider.email
+          }))
+        },
+        operationType,
+        path
+      };
+      console.error('Firestore Error: ', JSON.stringify(errInfo));
+      throw new Error(JSON.stringify(errInfo));
+    }
+
+    function isVerifiedAdminUser() {
+      const u = state.firebaseUser || auth?.currentUser;
+      return !!(u && u.emailVerified && u.email === ADMIN_EMAIL);
+    }
+
+    async function testConnection() {
+      if (!db || !firestoreApi) return;
+      try {
+        await firestoreApi.getDocFromServer(firestoreApi.doc(db, 'test', 'connection'));
+      } catch (error) {
+        if (error instanceof Error && error.message.includes('the client is offline')) {
+          console.error('Please check your Firebase configuration.');
+        }
+      }
+    }
+
+    async function signInAdminWithGoogle() {
+      if (!auth || !authApi) {
+        showToast('חיבור הענן עדיין אינו זמין');
+        return false;
+      }
+      try {
+        const provider = new authApi.GoogleAuthProvider();
+        const cred = await authApi.signInWithPopup(auth, provider);
+        state.firebaseUser = cred.user;
+        state.isFirebaseReady = true;
+        if (cred.user?.emailVerified && cred.user?.email === ADMIN_EMAIL) {
+          showToast('התחברת בהצלחה כמנהל לענן');
+          await loadAllRecords();
+          render();
+          return true;
+        }
+        showToast('התחברת, אך חשבון זה אינו מוגדר כמנהל הארכיון');
+        return false;
+      } catch (err) {
+        console.error('Google sign-in failed:', err?.code || err?.message || err);
+        showToast('ההתחברות עם Google נכשלה או בוטלה');
+        return false;
+      }
+    }
 
     async function sha256(str) {
       const data = new TextEncoder().encode(String(str));
@@ -784,9 +864,11 @@
     }
 
     async function getStoredAdminRecord() {
-      if (state.isFirebaseReady && db && state.firebaseUser && firestoreApi) {
+      if (state.isFirebaseReady && db && firestoreApi && isVerifiedAdminUser()) {
+        const path = `artifacts/${appId}/public/data/admin_config`;
         try {
-          const snap = await firestoreApi.getDocs(firestoreApi.collection(db, 'artifacts', appId, 'public', 'data', 'admin_config'));
+          const q = firestoreApi.query(firestoreApi.collection(db, 'artifacts', appId, 'public', 'data', 'admin_config'), firestoreApi.limit(10));
+          const snap = await firestoreApi.getDocs(q);
           let found = null;
           snap.forEach((d) => {
             const data = d.data();
@@ -799,7 +881,9 @@
             } catch {}
             return found;
           }
-        } catch {}
+        } catch (error) {
+          try { handleFirestoreError(error, OperationType.LIST, path); } catch {}
+        }
       }
       try {
         const hash = localStorage.getItem(ADMIN_HASH_KEY);
@@ -815,7 +899,8 @@
         localStorage.setItem(ADMIN_HASH_KEY, hash);
         localStorage.setItem(ADMIN_SALT_KEY, salt);
       } catch {}
-      if (state.isFirebaseReady && db && state.firebaseUser && firestoreApi) {
+      if (state.isFirebaseReady && db && firestoreApi && isVerifiedAdminUser()) {
+        const path = `artifacts/${appId}/public/data/admin_config`;
         try {
           await firestoreApi.addDoc(firestoreApi.collection(db, 'artifacts', appId, 'public', 'data', 'admin_config'), {
             key: 'master_pin',
@@ -824,32 +909,44 @@
             updatedAt: Date.now(),
             ownerUid: state.firebaseUser.uid
           });
-        } catch {}
+        } catch (error) {
+          try { handleFirestoreError(error, OperationType.CREATE, path); } catch {}
+        }
       }
     }
 
     async function initFirebase() {
-      const firebaseConfig = getFirebaseConfig();
+      const firebaseConfig = await getFirebaseConfig();
       if (!firebaseConfig) return;
       try {
-        const [{ initializeApp }, authMod, fsMod] = await Promise.all([
+        const [{ initializeApp, getApps, getApp }, authMod, fsMod] = await Promise.all([
           import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
           import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
           import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
         ]);
-        const app = initializeApp(firebaseConfig);
-        db = fsMod.getFirestore(app);
+        const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+        db = firebaseConfig.firestoreDatabaseId
+          ? fsMod.getFirestore(app, firebaseConfig.firestoreDatabaseId)
+          : fsMod.getFirestore(app);
         auth = authMod.getAuth(app);
+        authApi = authMod;
         firestoreApi = fsMod;
-        if (typeof window.__initial_auth_token !== 'undefined' && window.__initial_auth_token) {
+        state.firebaseConfigured = true;
+        await testConnection();
+
+        authMod.onAuthStateChanged(auth, (user) => {
+          state.firebaseUser = user || null;
+          state.isFirebaseReady = !!db;
+        });
+
+        state.firebaseUser = auth.currentUser || null;
+        state.isFirebaseReady = !!db;
+        if (!state.firebaseUser && typeof window.__initial_auth_token !== 'undefined' && window.__initial_auth_token) {
           const cred = await authMod.signInWithCustomToken(auth, window.__initial_auth_token);
           state.firebaseUser = cred.user;
-        } else {
-          const cred = await authMod.signInAnonymously(auth);
-          state.firebaseUser = cred.user;
         }
-        state.isFirebaseReady = true;
-      } catch {
+      } catch (err) {
+        console.error('Firebase init failed:', err?.message || err);
         state.isFirebaseReady = false;
       }
     }
@@ -900,50 +997,75 @@
       persistDraft();
 
       const record = findCurrentRecord();
+      let ratingSavedCloud = false;
       if (record) {
         state.currentRecordId = record.id;
         record.accuracyRating = rating;
         record.accuracyRatedAt = Date.now();
         saveLocalRecords([record, ...getLocalRecords().filter((r) => r.id !== record.id)]);
 
-        if (record.firestoreId && state.isFirebaseReady && db && state.firebaseUser && firestoreApi?.updateDoc) {
-          try {
-            await firestoreApi.updateDoc(
-              firestoreApi.doc(db, 'artifacts', appId, 'public', 'data', 'submissions', record.firestoreId),
-              { accuracyRating: rating, accuracyRatedAt: record.accuracyRatedAt }
-            );
-            record.savedCloud = true;
-            saveLocalRecords([record, ...getLocalRecords().filter((r) => r.id !== record.id)]);
-          } catch {}
+        if (state.isFirebaseReady && db && firestoreApi?.setDoc) {
+          const safeSubId = String(record.firestoreId || record.id || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+          const ratingId = `rat_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+          const path = `artifacts/${appId}/public/data/ratings/${ratingId}`;
+          if (safeSubId) {
+            try {
+              await firestoreApi.setDoc(
+                firestoreApi.doc(db, 'artifacts', appId, 'public', 'data', 'ratings', ratingId),
+                {
+                  submissionId: safeSubId,
+                  score: rating,
+                  ratedAt: record.accuracyRatedAt,
+                  createdAtServer: firestoreApi.serverTimestamp()
+                }
+              );
+              ratingSavedCloud = true;
+            } catch (error) {
+              try { handleFirestoreError(error, OperationType.CREATE, path); } catch {}
+            }
+          }
         }
       }
 
       persistDraft();
-      showToast(record ? 'הדירוג נשמר עם התשובות' : 'הדירוג נשמר במכשיר');
+      showToast(ratingSavedCloud ? 'הדירוג נשמר במכשיר ובענן' : (record ? 'הדירוג נשמר עם התשובות במכשיר' : 'הדירוג נשמר במכשיר'));
       state.keepScroll = true;
       render();
     }
 
     async function saveRecord(record) {
+      const safeId = String(record.id || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128) || ('rec_' + Date.now());
+      record.id = safeId;
       const localList = getLocalRecords();
       saveLocalRecords([record, ...localList.filter((r) => r.id !== record.id)]);
       record.savedLocally = true;
       record.savedCloud = false;
 
-      if (state.isFirebaseReady && db && state.firebaseUser && firestoreApi) {
+      if (state.isFirebaseReady && db && firestoreApi?.setDoc) {
+        const path = `artifacts/${appId}/public/data/submissions/${safeId}`;
         try {
-          const colRef = firestoreApi.collection(db, 'artifacts', appId, 'public', 'data', 'submissions');
-          const docRef = await firestoreApi.addDoc(colRef, {
-            ...record,
-            answersJson: JSON.stringify(record.answers),
-            analysisJson: JSON.stringify(record.analysis),
-            profileJson: JSON.stringify(record.profile || {}),
-            userId: state.firebaseUser.uid
-          });
-          record.firestoreId = docRef.id;
+          const payload = {
+            id: safeId,
+            name: String(record.name || 'ללא שם').slice(0, 80),
+            createdAt: String(record.createdAt || new Date().toLocaleString('he-IL')).slice(0, 64),
+            timestamp: Number(record.timestamp) || Date.now(),
+            createdAtServer: firestoreApi.serverTimestamp(),
+            profileJson: JSON.stringify(record.profile || {}).slice(0, 4000),
+            answersJson: JSON.stringify(record.answers || []).slice(0, 20000),
+            analysisJson: JSON.stringify(record.analysis || {}).slice(0, 30000)
+          };
+          if (state.firebaseUser?.uid) payload.ownerUid = state.firebaseUser.uid;
+          await firestoreApi.setDoc(
+            firestoreApi.doc(db, 'artifacts', appId, 'public', 'data', 'submissions', safeId),
+            payload
+          );
+          record.firestoreId = safeId;
           record.savedCloud = true;
           saveLocalRecords([record, ...getLocalRecords().filter((r) => r.id !== record.id)]);
-        } catch {}
+        } catch (error) {
+          try { handleFirestoreError(error, OperationType.CREATE, path); } catch {}
+          showToast('השמירה בענן נכשלה — הנתונים נשמרו במכשיר');
+        }
       }
       return record;
     }
@@ -955,14 +1077,33 @@
       }
       const localList = getLocalRecords();
       let merged = [...localList];
-      if (state.isFirebaseReady && db && state.firebaseUser && firestoreApi) {
+      if (state.isFirebaseReady && db && isVerifiedAdminUser() && firestoreApi) {
+        const path = `artifacts/${appId}/public/data/submissions`;
         try {
-          const snapshot = await firestoreApi.getDocs(firestoreApi.collection(db, 'artifacts', appId, 'public', 'data', 'submissions'));
+          const colRef = firestoreApi.collection(db, 'artifacts', appId, 'public', 'data', 'submissions');
+          const ratingsRef = firestoreApi.collection(db, 'artifacts', appId, 'public', 'data', 'ratings');
+          const [snapshot, ratingsSnap] = await Promise.all([
+            firestoreApi.getDocs(firestoreApi.query(colRef, firestoreApi.limit(500))),
+            firestoreApi.getDocs(firestoreApi.query(ratingsRef, firestoreApi.limit(500))).catch(() => null)
+          ]);
+          const latestRatings = new Map();
+          if (ratingsSnap) {
+            ratingsSnap.forEach((d) => {
+              const r = d.data();
+              if (!r?.submissionId) return;
+              const prev = latestRatings.get(r.submissionId);
+              if (!prev || (r.ratedAt || 0) >= (prev.ratedAt || 0)) {
+                latestRatings.set(r.submissionId, { score: normalizeRating(r.score), ratedAt: r.ratedAt || null });
+              }
+            });
+          }
           const remoteList = [];
           snapshot.forEach((d) => {
             const data = d.data();
+            const docKey = data.id || d.id;
+            const cloudRating = latestRatings.get(docKey) || latestRatings.get(d.id);
             remoteList.push({
-              id: data.id || d.id,
+              id: docKey,
               firestoreId: d.id,
               name: data.name || 'ללא שם',
               createdAt: data.createdAt || '',
@@ -970,8 +1111,9 @@
               profile: data.profileJson ? JSON.parse(data.profileJson) : (data.profile || null),
               answers: data.answersJson ? JSON.parse(data.answersJson) : (data.answers || []),
               analysis: data.analysisJson ? JSON.parse(data.analysisJson) : (data.analysis || null),
-              accuracyRating: normalizeRating(data.accuracyRating),
-              accuracyRatedAt: data.accuracyRatedAt || null
+              accuracyRating: cloudRating?.score ?? normalizeRating(data.accuracyRating),
+              accuracyRatedAt: cloudRating?.ratedAt ?? data.accuracyRatedAt ?? null,
+              savedCloud: true
             });
           });
           const map = new Map();
@@ -980,7 +1122,9 @@
           });
           merged = Array.from(map.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
           saveLocalRecords(merged);
-        } catch {}
+        } catch (error) {
+          try { handleFirestoreError(error, OperationType.LIST, path); } catch {}
+        }
       }
       state.records = merged;
       return merged;
@@ -990,10 +1134,13 @@
       const target = state.records.find((r) => r.id === id);
       state.records = state.records.filter((r) => r.id !== id);
       saveLocalRecords(state.records);
-      if (target?.firestoreId && state.isFirebaseReady && db && state.firebaseUser && firestoreApi) {
+      if (target?.firestoreId && state.isFirebaseReady && db && isVerifiedAdminUser() && firestoreApi) {
+        const path = `artifacts/${appId}/public/data/submissions/${target.firestoreId}`;
         try {
           await firestoreApi.deleteDoc(firestoreApi.doc(db, 'artifacts', appId, 'public', 'data', 'submissions', target.firestoreId));
-        } catch {}
+        } catch (error) {
+          try { handleFirestoreError(error, OperationType.DELETE, path); } catch {}
+        }
       }
     }
 
@@ -1575,6 +1722,9 @@
     function parseModelJson(text) {
       let raw = String(text || '').trim();
       if (raw.startsWith('```')) raw = raw.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+      const start = raw.indexOf('{');
+      const end = raw.lastIndexOf('}');
+      if (start >= 0 && end > start) raw = raw.slice(start, end + 1);
       return JSON.parse(raw);
     }
 
@@ -1728,31 +1878,39 @@ ${voiceInstruction(state.voice)}
         }
       };
 
+      let clientErrorReason = 'ai-failed';
       for (const model of GEMINI_MODELS) {
         try {
-          const payload = {
-            ...payloadBase,
-            generationConfig: {
-              ...payloadBase.generationConfig,
-              thinkingConfig: { thinkingLevel: model.thinking }
-            }
-          };
           const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model.id}:generateContent`;
-          const res = await fetchWithBackoff(apiUrl, {
+          const res = await fetch(apiUrl, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               'x-goog-api-key': key
             },
-            body: JSON.stringify(payload)
+            body: JSON.stringify(payloadBase)
           });
+          if (!res.ok) {
+            if (res.status === 400 || res.status === 401 || res.status === 403) {
+              const errText = await res.text().catch(() => '');
+              if (/API_KEY_INVALID|API key not valid|PERMISSION_DENIED|UNAUTHENTICATED/i.test(errText) || res.status === 401 || res.status === 403) {
+                clientErrorReason = 'api-key-invalid';
+                break;
+              }
+            }
+            if (res.status === 429) {
+              clientErrorReason = 'quota-exceeded';
+              continue;
+            }
+            continue;
+          }
           const data = await res.json();
           const text = extractModelText(data);
           if (text) return normalizeAnalysis({ ...parseModelJson(text), source: 'ai', model: model.label }, local);
         } catch {}
       }
 
-      return normalizeAnalysis({ ...local, source: 'local', fallbackReason: 'ai-failed' }, local);
+      return normalizeAnalysis({ ...local, source: 'local', fallbackReason: clientErrorReason }, local);
     }
 
     const appEl = document.getElementById('app');
@@ -2230,9 +2388,10 @@ ${voiceInstruction(state.voice)}
         </div>
         <div class="card">
           <h3 style="margin-top:0">שמירה בענן עם Firebase</h3>
-          <p class="muted small">${state.isFirebaseReady ? 'החיבור לענן פעיל.' : 'כרגע השמירה היא במכשיר. אפשר להדביק כאן את אובייקט ההגדרות של Firebase.'}</p>
+          <p class="muted small">${isVerifiedAdminUser() ? 'מחובר לענן כמנהל — כל הרשומות והדירוגים נטענים מ-Firestore ונגישים לך בלבד.' : (state.isFirebaseReady ? 'כל התשובות והניתוחים נשמרים אוטומטית בענן (גישה לקריאה ומחיקה למנהל בלבד). התחבר עם Google כדי לטעון את כל הרשומות מהענן.' : 'כרגע השמירה היא במכשיר. אפשר להדביק כאן את אובייקט ההגדרות של Firebase.')}</p>
+          ${state.firebaseConfigured && !isVerifiedAdminUser() ? '<button id="google-admin-btn" class="btn btn-gold" style="width:100%;margin-bottom:0.7rem">התחבר עם Google לגישה מלאה לענן</button>' : ''}
           <textarea id="firebase-config-input" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
-          <button id="save-firebase-btn" class="btn btn-gold" style="width:100%;margin-top:0.7rem">שמור הגדרות ענן ורענן</button>
+          <button id="save-firebase-btn" class="btn btn-ghost" style="width:100%;margin-top:0.7rem">שמור הגדרות ענן ורענן</button>
         </div>
         <div class="card">
           <h3 style="margin-top:0">החלפת סיסמת מנהל</h3>
@@ -2309,6 +2468,8 @@ ${voiceInstruction(state.voice)}
           showToast('מפתח AI נמחק');
           render();
         });
+        const googleBtn = document.getElementById('google-admin-btn');
+        if (googleBtn) googleBtn.addEventListener('click', signInAdminWithGoogle);
         document.getElementById('save-firebase-btn').addEventListener('click', () => {
           try {
             const parsed = JSON.parse(document.getElementById('firebase-config-input').value);

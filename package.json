@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "node --check server.mjs",
+    "lint": "node --check server.mjs",
     "start": "node server.mjs"
   },
   "dependencies": {
@@ -10,5 +12,9 @@
     "@google/genai": "^2.4.0",
     "@netlify/blobs": "^11.1.15",
     "openai": "^7.80.0"
+  },
+  "devDependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "eslint": "^10.17.0"
   }
 }

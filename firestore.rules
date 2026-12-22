@@ -1,25 +1,89 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /artifacts/{appId}/public/data/submissions/{docId} {
-      allow create: if request.auth != null
-        && request.resource.data.keys().hasAll(['id', 'name', 'createdAt', 'timestamp'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() < 80;
-      allow read, delete: if request.auth != null;
-      allow update: if request.auth != null
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['accuracyRating', 'accuracyRatedAt'])
-        && request.resource.data.accuracyRating is number
-        && request.resource.data.accuracyRating >= 1
-        && request.resource.data.accuracyRating <= 5;
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
     }
 
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'schain.david@gmail.com';
+    }
+
+    function isValidSubmissionCreate(data, docId) {
+      return data.keys().hasAll(['id', 'name', 'createdAt', 'timestamp', 'createdAtServer', 'profileJson', 'answersJson', 'analysisJson'])
+        && data.keys().hasOnly(['id', 'name', 'createdAt', 'timestamp', 'createdAtServer', 'profileJson', 'answersJson', 'analysisJson', 'ownerUid'])
+        && data.id is string && data.id == docId && data.id.size() > 0 && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 80
+        && data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64
+        && data.timestamp is number
+        && data.createdAtServer is timestamp && data.createdAtServer == request.time
+        && data.profileJson is string && data.profileJson.size() <= 4000
+        && data.answersJson is string && data.answersJson.size() <= 20000
+        && data.analysisJson is string && data.analysisJson.size() <= 30000
+        && (!('ownerUid' in data) || (isSignedIn() && data.ownerUid == request.auth.uid));
+    }
+
+    function isValidRatingCreate(data, appId) {
+      return data.keys().hasAll(['submissionId', 'score', 'ratedAt', 'createdAtServer'])
+        && data.keys().hasOnly(['submissionId', 'score', 'ratedAt', 'createdAtServer'])
+        && data.submissionId is string && data.submissionId.size() > 0 && data.submissionId.size() <= 128 && data.submissionId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.score is number && data.score >= 1 && data.score <= 5
+        && data.ratedAt is number
+        && data.createdAtServer is timestamp && data.createdAtServer == request.time
+        && exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/submissions/$(data.submissionId));
+    }
+
+    function isValidAdminConfigCreate(data) {
+      return data.keys().hasAll(['key', 'hash', 'salt', 'updatedAt', 'ownerUid'])
+        && data.keys().hasOnly(['key', 'hash', 'salt', 'updatedAt', 'ownerUid'])
+        && data.key == 'master_pin'
+        && data.hash is string && data.hash.size() == 64
+        && data.salt is string && data.salt.size() >= 16 && data.salt.size() <= 64
+        && data.updatedAt is number
+        && data.ownerUid is string && data.ownerUid == request.auth.uid;
+    }
+
+    // Write-only drop-box for respondents; strictly read/list/delete for verified admin only
+    match /artifacts/{appId}/public/data/submissions/{docId} {
+      allow get: if isAdmin() && isValidId(appId) && isValidId(docId);
+      allow list: if isAdmin();
+      allow create: if isValidId(appId) && isValidId(docId)
+        && isValidSubmissionCreate(incoming(), docId);
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(appId) && isValidId(docId);
+    }
+
+    // Write-only accuracy ratings linked to an existing submissionId; admin-only read/list/delete
+    match /artifacts/{appId}/public/data/ratings/{docId} {
+      allow get: if isAdmin() && isValidId(appId) && isValidId(docId);
+      allow list: if isAdmin();
+      allow create: if isValidId(appId) && isValidId(docId)
+        && isValidRatingCreate(incoming(), appId);
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(appId) && isValidId(docId);
+    }
+
+    // Admin PIN configuration: verified admin only
     match /artifacts/{appId}/public/data/admin_config/{docId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null
-        && request.resource.data.key == 'master_pin'
-        && request.resource.data.hash is string;
+      allow get: if isAdmin() && isValidId(appId) && isValidId(docId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(appId) && isValidId(docId)
+        && isValidAdminConfigCreate(incoming());
       allow update, delete: if false;
     }
   }

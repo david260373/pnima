@@ -1,0 +1,60 @@
+{
+  "entities": {
+    "Submission": {
+      "title": "Submission",
+      "description": "A respondent's completed 7-question projective questionnaire submission and analysis (write-only drop-box for respondents, read/manage by verified admin only).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "timestamp": { "type": "number" },
+        "createdAtServer": { "type": "string", "format": "date-time" },
+        "profileJson": { "type": "string", "maxLength": 4000 },
+        "answersJson": { "type": "string", "maxLength": 20000 },
+        "analysisJson": { "type": "string", "maxLength": 30000 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["id", "name", "createdAt", "timestamp", "createdAtServer", "profileJson", "answersJson", "analysisJson"]
+    },
+    "AccuracyRating": {
+      "title": "AccuracyRating",
+      "description": "Immutable accuracy rating (1-5) linked to an existing submission (write-only for respondents, read/manage by verified admin only).",
+      "type": "object",
+      "properties": {
+        "submissionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "score": { "type": "number" },
+        "ratedAt": { "type": "number" },
+        "createdAtServer": { "type": "string", "format": "date-time" }
+      },
+      "required": ["submissionId", "score", "ratedAt", "createdAtServer"]
+    },
+    "AdminConfig": {
+      "title": "AdminConfig",
+      "description": "Hashed admin PIN configuration for archive access.",
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "enum": ["master_pin"] },
+        "hash": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "salt": { "type": "string", "minLength": 16, "maxLength": 64 },
+        "updatedAt": { "type": "number" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["key", "hash", "salt", "updatedAt", "ownerUid"]
+    }
+  },
+  "firestore": {
+    "/artifacts/{appId}/public/data/submissions/{docId}": {
+      "schema": { "$ref": "#/entities/Submission" },
+      "description": "Write-only submission drop-box for all respondents; read/list/delete strictly restricted to the verified admin."
+    },
+    "/artifacts/{appId}/public/data/ratings/{docId}": {
+      "schema": { "$ref": "#/entities/AccuracyRating" },
+      "description": "Write-only accuracy ratings linked to existing submissions; read/list/delete strictly restricted to the verified admin."
+    },
+    "/artifacts/{appId}/public/data/admin_config/{docId}": {
+      "schema": { "$ref": "#/entities/AdminConfig" },
+      "description": "Admin PIN hash documents accessible only to the verified admin."
+    }
+  }
+}
