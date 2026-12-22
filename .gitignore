@@ -13,4 +13,11 @@ desktop.ini
 node_modules/
 .netlify/
 .firebase/
+.firebaserc
 .vercel/
+.vercel
+*.zip
+
+# Local agent tooling
+.agents/
+.cursor/

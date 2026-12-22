@@ -4,54 +4,35 @@
 
 ## קישור ציבורי לאינטרנט
 
-**כרגע פעיל (HTTPS, נגיש מכל מכשיר, בלי סיסמה):**
+**הקישור הקבוע (HTTPS, נגיש מכל מכשיר, בלי סיסמה):**
 
-https://speedy-viola-4ayb1tb.tmp.now/index.html
+https://pnima-794.netlify.app/
 
-זהו פריסה זמנית ב-Vercel. היא תקפה כ־60 דקות אלא אם תבצעו **Claim** (שיוך לחשבון חינמי) בקישור שהופיע אחרי הפריסה, או תעשו `vercel login` ופריסה קבועה.
+האתר מפורסם ב-Netlify בצוות `metafory`.
 
-**מנהרה מהמחשב (כל עוד המחשב והחלון פתוחים):**
+### איך לפרסם מחדש ב-Netlify
 
-https://research-finds-stakeholders-directories.trycloudflare.com/index.html
-
-הקישור הזה יישתנה בכל הפעלה מחדש של `start-public.bat`.
-
-### איך לפרסם מחדש
-
-**Vercel — זמני (מהיר, בלי התחברות מראש):**
+אחרי שינוי בקבצי האפליקציה, העתיקו אותם לתיקייה `public` ואז פרסמו:
 
 ```powershell
-.\deploy-vercel-temporary.ps1
-```
-
-או:
-
-```powershell
-npx vercel deploy --temporary --yes
-```
-
-בסוף הפקודה יופיעו כתובת HTTPS וקישור Claim לשמירה קבועה.
-
-**Vercel — קבוע (מומלץ לפרסום ארוך טווח):**
-
-```powershell
-npx vercel login
-npx vercel deploy --prod --yes
+Copy-Item -Force index.html, sw.js, manifest.webmanifest, favicon.svg, config.js -Destination public
+netlify deploy --prod --dir public
 ```
 
 **מנהרה מהמחשב (בלי העלאת קבצים לענן):**
 
 לחצו פעמיים על `start-public.bat`. בסוף הלוג יופיע קישור `https://....trycloudflare.com` — שלחו אותו לכולם. המחשב חייב להישאר דלוק.
 
-**Netlify / Firebase:**
+**Firebase:**
 
-- קבצי הגדרה: `netlify.toml`, `firebase.json`
-- Netlify Drop (אנונימי) מגיע עם מסך סיסמה — פחות מתאים לקהל הרחב עד שיוך לחשבון.
+- קובץ הגדרה: `firebase.json`
 - Firebase: `npm i -g firebase-tools`, `firebase login`, `firebase deploy --only hosting`
 
 חבילת קבצים להעלאה ידנית: הריצו `.\deploy-public.ps1` ונוצר `pnima-deploy.zip`.
 
-**חשוב:** התשובות של כל מכשיר נשמרות במכשיר עצמו. בלי Firebase כל נשאל רואה רק את הנתונים שלו. מפתח Gemini וסיסמת מנהל לא נכללים בפריסה — כל אחד מזין במכשיר שלו לפי הצורך.
+**חשוב:** התשובות נשמרות במכשיר של הנשאל וגם במאגר Firebase של פרויקט `pnima-794`. כדי לראות את כל העונים: פתחו את האפליקציה, לחצו על סמל המנעול, היכנסו עם סיסמת המנהל, והורידו CSV או גיבוי JSON. אפשר גם לראות את הרשומות בקונסול: https://console.firebase.google.com/project/pnima-794/firestore
+
+מפתח Gemini וסיסמת מנהל לא נכללים בפריסה — כל אחד מזין במכשיר שלו לפי הצורך.
 
 ## הפעלה במחשב (מקומי)
 
@@ -83,12 +64,14 @@ python -m http.server 8765
 
 המפתח נשמר רק בדפדפן של המכשיר הזה (לא בשרת).
 
-## שמירה בענן (אופציונלי)
+## שמירה בענן
 
-1. צרו פרויקט Firebase
-2. הפעילו Authentication אנונימי ו-Firestore
-3. העתיקו את `config.example.js` אל `config.js` ומלאו את הפרטים  
-   או הדביקו את ההגדרות במסך המנהל
-4. העלו את `firestore.rules` כחוקי האבטחה
+החיבור ל-Firebase כבר מוגדר בפרויקט `pnima-794`. אחרי שמישהו מסיים את השאלון, הרשומה נשמרת גם בענן.
 
-בלי Firebase האפליקציה עובדת במלואה, והתשובות נשמרות במכשיר.
+כדי לראות את כל התשובות:
+1. פתחו את https://pnima-794.netlify.app/
+2. לחצו על סמל המנעול והיכנסו עם סיסמת המנהל
+3. בארכיון אפשר לחפש, לסנן, ולהוריד CSV / TXT / JSON
+
+אפשר גם לפתוח את מאגר Firestore:
+https://console.firebase.google.com/project/pnima-794/firestore

@@ -527,7 +527,8 @@
       archiveCaret: 0,
       keepScroll: false,
       analyzing: false,
-      adminTab: 'records'
+      adminTab: 'records',
+      serverAiReady: false
     };
 
     function blankAnswers() {
@@ -640,6 +641,33 @@
     function getApiKey() {
       if (API_KEY && String(API_KEY).trim()) return String(API_KEY).trim();
       try { return (localStorage.getItem(GEMINI_KEY) || '').trim(); } catch { return ''; }
+    }
+
+    function isAiReady() {
+      return !!getApiKey() || !!state.serverAiReady;
+    }
+
+    function scrollScreenToTop() {
+      window.scrollTo(0, 0);
+      if (document.documentElement) document.documentElement.scrollTop = 0;
+      if (document.body) document.body.scrollTop = 0;
+    }
+
+    async function probeServerAi() {
+      const endpoints = ['/api/analyze', '/.netlify/functions/analyze'];
+      for (const endpoint of endpoints) {
+        try {
+          const res = await fetch(endpoint, { method: 'GET' });
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (data?.ready) {
+            state.serverAiReady = true;
+            return true;
+          }
+        } catch {}
+      }
+      state.serverAiReady = false;
+      return false;
     }
 
     function setApiKey(key) {
@@ -1579,6 +1607,59 @@
 
     async function generateAIAnalysis(name, answers, profile) {
       const local = buildLocalAnalysis(name, answers, state.voice, profile);
+      const analysisPayload = {
+        name,
+        answers,
+        profileText: formatProfilePlain(profile) || 'לא נמסרו נתוני פתיחה',
+        voice: state.voice
+      };
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 90000);
+        const studioRes = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(analysisPayload),
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        if (studioRes.ok) {
+          const data = await studioRes.json();
+          if (data && data.archetype) {
+            state.serverAiReady = true;
+            return normalizeAnalysis({ ...data, source: 'ai', model: data.model || 'Gemini' }, local);
+          }
+        }
+      } catch {}
+
+      try {
+        const jobId = (crypto.randomUUID && crypto.randomUUID()) || ('job_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10));
+        const startRes = await fetch('/.netlify/functions/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            jobId,
+            ...analysisPayload
+          })
+        });
+        if (startRes.ok) {
+          const started = await startRes.json();
+          const id = started?.jobId || jobId;
+          const deadline = Date.now() + 120000;
+          while (Date.now() < deadline) {
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+            const pollRes = await fetch('/.netlify/functions/analyze?job=' + encodeURIComponent(id));
+            if (!pollRes.ok) continue;
+            const data = await pollRes.json();
+            if (data?.status === 'done' && data.analysis?.archetype) {
+              state.serverAiReady = true;
+              return normalizeAnalysis({ ...data.analysis, source: 'ai', model: data.analysis.model || 'AI' }, local);
+            }
+            if (data?.status === 'failed') break;
+          }
+        }
+      } catch {}
+
       const key = getApiKey();
       if (!key) return local;
 
@@ -1670,10 +1751,14 @@ ${voiceInstruction(state.voice)}
         } else renderArchive();
       }
       if (savedY !== null) window.scrollTo(0, savedY);
+      else {
+        scrollScreenToTop();
+        requestAnimationFrame(scrollScreenToTop);
+      }
     }
 
     function renderIntro() {
-      const aiReady = !!getApiKey();
+      const aiReady = isAiReady();
       const draftReady = hasAnyAnswer() || state.currentQIndex > 0 || !!state.currentAnalysis;
       const pointThree = aiReady
         ? 'בסיום מחכה ניתוח עומק בעזרת AI: דפוס אישי, תובנות לחיים, והצעות לזוגיות, לקריירה ולאורך החיים.'
@@ -1755,6 +1840,7 @@ ${voiceInstruction(state.voice)}
           state.profile.gender = next;
           state.voice = voiceFromGender(next);
           persistDraft();
+          state.keepScroll = true;
           render();
         });
       });
@@ -1764,6 +1850,7 @@ ${voiceInstruction(state.voice)}
           if (!MARITAL.some((m) => m.id === next)) return;
           state.profile.maritalStatus = next;
           persistDraft();
+          state.keepScroll = true;
           render();
         });
       });
@@ -1789,7 +1876,6 @@ ${voiceInstruction(state.voice)}
         }
         persistDraft();
         render();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
       };
       document.getElementById('start-btn').addEventListener('click', handleStart);
       nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleStart(); });
@@ -1812,7 +1898,6 @@ ${voiceInstruction(state.voice)}
         });
       }
       document.getElementById('admin-lock-btn').addEventListener('click', openAdminAuthModal);
-      nameInput.focus();
     }
 
     function renderQuestion() {
@@ -1886,7 +1971,6 @@ ${voiceInstruction(state.voice)}
           state.currentQIndex += 1;
           persistDraft();
           render();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
         }
       };
       document.querySelectorAll('[data-jump]').forEach((btn) => {
@@ -1909,7 +1993,6 @@ ${voiceInstruction(state.voice)}
       mainEl.addEventListener('keydown', (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') goNext();
       });
-      mainEl.focus();
     }
 
     async function runAnalysisFlow() {
@@ -1936,7 +2019,6 @@ ${voiceInstruction(state.voice)}
         state.screen = 'results';
         persistDraft();
         render();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
       } finally {
         state.analyzing = false;
       }
@@ -1948,7 +2030,7 @@ ${voiceInstruction(state.voice)}
         <div class="screen-fade center" style="padding:4rem 0">
           <div class="loader" style="margin:0 auto"></div>
           <h2 class="serif" style="margin-top:1.4rem">${line}</h2>
-          <p class="muted small">${getApiKey() ? 'הניתוח רץ ב-AI. זה יכול לקחת עד דקה.' : `מעמיקים בתשובות של ${escapeHtml(state.userName)} ומחברים תובנות לחיים`}</p>
+          <p class="muted small">${isAiReady() ? 'הניתוח רץ ב-AI. זה יכול לקחת עד שתי דקות.' : `מעמיקים בתשובות של ${escapeHtml(state.userName)} ומחברים תובנות לחיים`}</p>
         </div>
       `;
     }
@@ -2191,8 +2273,8 @@ ${voiceInstruction(state.voice)}
         showToast('התנתקת ממצב מנהל');
         render();
       });
-      document.getElementById('tab-records').addEventListener('click', () => { state.adminTab = 'records'; render(); });
-      document.getElementById('tab-settings').addEventListener('click', () => { state.adminTab = 'settings'; render(); });
+      document.getElementById('tab-records').addEventListener('click', () => { state.adminTab = 'records'; state.keepScroll = true; render(); });
+      document.getElementById('tab-settings').addEventListener('click', () => { state.adminTab = 'settings'; state.keepScroll = true; render(); });
 
       if (state.adminTab === 'settings') {
         document.getElementById('save-gemini-btn').addEventListener('click', () => {
@@ -2424,10 +2506,14 @@ ${voiceInstruction(state.voice)}
     }
 
     (async function init() {
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
       loadDraft();
       render();
-      await initFirebase();
-      if (state.isFirebaseReady) render();
+      await Promise.all([initFirebase(), probeServerAi()]);
+      if (state.isFirebaseReady || state.serverAiReady) {
+        state.keepScroll = true;
+        render();
+      }
     })();
   </script>
 </body>
