@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#09090B" />
-  <meta name="description" content="שאלון השלכתי של 7 שאלות עם ניתוח אישי להתבוננות." />
+  <meta name="theme-color" content="#F6EFE6" />
+  <meta name="description" content="שאלון השלכתי של 5 שאלות עם ניתוח אישי להתבוננות." />
   <title>פנימה</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   <link rel="manifest" href="./manifest.webmanifest" />
@@ -14,18 +14,21 @@
   <script src="./config.js"></script>
   <style>
     :root {
-      color-scheme: dark;
-      --bg: #09090B;
-      --card: #121215;
-      --card-2: #18181D;
-      --line: #27272a;
-      --text: #F4F4F5;
-      --muted: #a1a1aa;
-      --gold: #D4AF5A;
-      --gold-2: #E5C67A;
-      --gold-3: #B8913F;
-      --danger: #fb7185;
-      --ok: #34d399;
+      color-scheme: light;
+      --bg: #F6EFE6;
+      --card: #FFFBF5;
+      --card-2: #F0E4D4;
+      --line: #E0CEB9;
+      --input-line: #D4BFA6;
+      --text: #2B2017;
+      --text-soft: #4A392B;
+      --muted: #6E5947;
+      --subtle: #7A6552;
+      --gold: #B36024;
+      --gold-2: #8A4516;
+      --gold-3: #CE7E3A;
+      --danger: #B43848;
+      --ok: #2C7756;
     }
 
     * { box-sizing: border-box; }
@@ -43,14 +46,15 @@
 
     body.ambient-bg {
       background:
-        radial-gradient(circle at 15% 15%, rgba(212, 175, 90, 0.08) 0%, transparent 45%),
-        radial-gradient(circle at 85% 85%, rgba(161, 134, 75, 0.06) 0%, transparent 45%),
+        radial-gradient(circle at 12% 14%, rgba(224, 158, 86, 0.22) 0%, transparent 46%),
+        radial-gradient(circle at 88% 18%, rgba(222, 165, 132, 0.18) 0%, transparent 42%),
+        radial-gradient(circle at 82% 88%, rgba(196, 134, 62, 0.14) 0%, transparent 48%),
         var(--bg);
     }
 
     .app-shell {
       min-height: 100dvh;
-      width: min(100%, 36rem);
+      width: min(100%, 38rem);
       margin: 0 auto;
       padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
       display: flex;
@@ -61,7 +65,7 @@
     input, textarea, select, button { font: inherit; }
     input, textarea, select { font-size: 16px !important; }
 
-    h1, h2, h3, .serif { font-family: "Frank Ruhl Libre", serif; }
+    h1, h2, h3, .serif { font-family: "Frank Ruhl Libre", serif; color: var(--text); }
 
     .screen-fade { animation: fadeSlideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
     @keyframes fadeSlideUp {
@@ -75,66 +79,68 @@
     .stack { display: flex; flex-direction: column; gap: 1.15rem; padding: 1rem 0; }
     .center { text-align: center; }
     .muted { color: var(--muted); }
-    .small { font-size: 0.8rem; line-height: 1.5; }
-    .tiny { font-size: 0.72rem; color: #71717a; }
+    .small { font-size: 0.84rem; line-height: 1.55; }
+    .tiny { font-size: 0.74rem; color: var(--subtle); }
 
     .badge {
       display: inline-block;
-      border: 1px solid rgba(212, 175, 90, 0.3);
-      background: rgba(212, 175, 90, 0.1);
+      border: 1px solid rgba(179, 96, 36, 0.28);
+      background: rgba(206, 126, 58, 0.13);
       color: var(--gold-2);
       border-radius: 999px;
       padding: 0.25rem 0.9rem;
-      font-size: 0.75rem;
-      font-weight: 500;
+      font-size: 0.76rem;
+      font-weight: 600;
     }
     .badge.ok {
-      border-color: rgba(52, 211, 153, 0.3);
-      background: rgba(52, 211, 153, 0.1);
+      border-color: rgba(44, 119, 86, 0.3);
+      background: rgba(44, 119, 86, 0.1);
       color: var(--ok);
     }
 
     .card {
-      border: 1px solid rgba(39, 39, 42, 0.9);
-      background: rgba(18, 18, 21, 0.92);
+      border: 1px solid rgba(212, 191, 166, 0.65);
+      background: rgba(255, 251, 245, 0.94);
       border-radius: 1.5rem;
       padding: 1.25rem;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.28);
+      box-shadow: 0 14px 36px rgba(92, 58, 28, 0.08);
     }
-    .card.gold { border-color: rgba(212, 175, 90, 0.25); }
+    .card.gold { border-color: rgba(179, 96, 36, 0.3); }
 
-    .title { margin: 0.9rem 0 0; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.15; }
-    .lead { margin: 0.75rem auto 0; max-width: 28rem; color: #d4d4d8; line-height: 1.7; }
+    .title { margin: 0.9rem 0 0; font-size: clamp(2.1rem, 6vw, 3.1rem); line-height: 1.15; color: var(--text); text-wrap: balance; }
+    .lead { margin: 0.75rem auto 0; max-width: 29rem; color: var(--text-soft); line-height: 1.7; }
 
     .tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
-    .tips li { display: flex; gap: 0.75rem; align-items: flex-start; color: #d4d4d8; line-height: 1.65; font-size: 0.95rem; }
+    .tips li { display: flex; gap: 0.75rem; align-items: flex-start; color: var(--text-soft); line-height: 1.65; font-size: 0.95rem; }
     .num {
-      flex: 0 0 1.5rem;
-      height: 1.5rem;
+      flex: 0 0 1.55rem;
+      height: 1.55rem;
       border-radius: 999px;
-      border: 1px solid rgba(212, 175, 90, 0.4);
-      background: rgba(212, 175, 90, 0.1);
+      border: 1px solid rgba(179, 96, 36, 0.35);
+      background: rgba(206, 126, 58, 0.14);
       color: var(--gold-2);
       display: grid;
       place-items: center;
-      font-size: 0.75rem;
+      font-size: 0.76rem;
       font-weight: 700;
     }
 
-    label, .label { display: block; margin-bottom: 0.45rem; font-size: 0.9rem; font-weight: 500; color: #e4e4e7; }
+    label, .label { display: block; margin-bottom: 0.45rem; font-size: 0.9rem; font-weight: 600; color: var(--text-soft); }
     .field, textarea, select {
       width: 100%;
-      border: 1px solid #3f3f46;
-      background: #09090B;
-      color: white;
+      border: 1px solid var(--input-line);
+      background: #FFFFFF;
+      color: var(--text);
       border-radius: 1rem;
       padding: 0.9rem 1rem;
       outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
+    .field::placeholder, textarea::placeholder { color: #9A8470; }
     textarea { resize: vertical; min-height: 6.5rem; line-height: 1.7; }
     .field:focus, textarea:focus, select:focus {
       border-color: var(--gold);
-      box-shadow: 0 0 0 3px rgba(212, 175, 90, 0.18);
+      box-shadow: 0 0 0 3px rgba(179, 96, 36, 0.16);
     }
 
     .row { display: flex; gap: 0.7rem; align-items: center; }
@@ -151,58 +157,70 @@
       padding: 0.9rem 1rem;
       cursor: pointer;
       font-weight: 700;
-      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
     .btn:active { transform: scale(0.98); }
     .btn:disabled { opacity: 0.55; cursor: default; }
+    .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
     .btn-wrap { white-space: normal; line-height: 1.45; }
     .btn-gold {
-      background: linear-gradient(to left, var(--gold-3), var(--gold), var(--gold-2));
-      color: #09090B;
-      box-shadow: 0 10px 24px rgba(212, 175, 90, 0.15);
+      background: linear-gradient(to left, #8E4417, #A4531E, #B35E24);
+      color: #FFFBF5;
+      box-shadow: 0 10px 22px rgba(142, 68, 23, 0.24);
+    }
+    .btn-gold:hover:not(:disabled) {
+      box-shadow: 0 12px 26px rgba(142, 68, 23, 0.3);
+      filter: brightness(1.04);
     }
     .btn-ghost {
       background: var(--card-2);
-      color: #e4e4e7;
-      border: 1px solid #3f3f46;
+      color: var(--text);
+      border: 1px solid var(--input-line);
       font-weight: 500;
     }
+    .btn-ghost:hover:not(:disabled) { background: #E9DAC6; }
     .btn-line {
       background: transparent;
-      color: #a1a1aa;
-      border: 1px solid #27272a;
+      color: var(--muted);
+      border: 1px solid var(--line);
       font-weight: 500;
     }
+    .btn-line:hover:not(:disabled) { border-color: var(--input-line); color: var(--text); }
     .btn-green {
-      background: rgba(16, 185, 129, 0.1);
-      color: #6ee7b7;
-      border: 1px solid rgba(16, 185, 129, 0.4);
+      background: rgba(44, 119, 86, 0.1);
+      color: var(--ok);
+      border: 1px solid rgba(44, 119, 86, 0.3);
     }
     .btn-danger {
       background: transparent;
       color: var(--danger);
-      border: 1px solid rgba(251, 113, 133, 0.3);
+      border: 1px solid rgba(180, 56, 72, 0.32);
       font-weight: 500;
     }
+    .btn-danger:hover:not(:disabled) { background: rgba(180, 56, 72, 0.08); }
     .btn-text {
       background: none;
       border: 0;
-      color: #71717a;
+      color: var(--subtle);
       cursor: pointer;
       padding: 0.4rem;
     }
+    .btn-text:hover { color: var(--text); }
     .choice {
-      border: 1px solid #3f3f46;
-      background: transparent;
-      color: #d4d4d8;
+      border: 1px solid var(--input-line);
+      background: #FFFFFF;
+      color: var(--text-soft);
       border-radius: 1rem;
       padding: 0.7rem 0.4rem;
       cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
+    .choice:hover { border-color: rgba(179, 96, 36, 0.55); background: #FCF6EE; }
     .choice.on {
       border-color: var(--gold);
-      background: rgba(212, 175, 90, 0.15);
-      color: #fde68a;
+      background: rgba(179, 96, 36, 0.13);
+      color: #6B320E;
+      font-weight: 600;
     }
     .rating-box { display: grid; gap: 0.55rem; }
     .rating-title {
@@ -212,22 +230,22 @@
     }
     .rating-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.4rem; }
     .rating-btn { padding: 0.65rem 0.2rem; font-weight: 700; }
-    .rating-btn span { display: block; font-size: 0.62rem; font-weight: 500; color: #a1a1aa; margin-top: 0.15rem; }
-    .rating-btn.on span { color: #fde68a; }
+    .rating-btn span { display: block; font-size: 0.64rem; font-weight: 500; color: var(--muted); margin-top: 0.15rem; }
+    .rating-btn.on span { color: #6B320E; }
 
-    .error { color: var(--danger); font-size: 0.75rem; margin-top: 0.45rem; }
+    .error { color: var(--danger); font-size: 0.78rem; margin-top: 0.45rem; font-weight: 500; }
     .hidden { display: none !important; }
 
     .progress {
-      height: 0.4rem;
-      background: #27272a;
+      height: 0.42rem;
+      background: #E5D6C3;
       border-radius: 999px;
       overflow: hidden;
     }
     .progress > span {
       display: block;
       height: 100%;
-      background: linear-gradient(to left, var(--gold-3), var(--gold-2));
+      background: linear-gradient(to left, #8E4417, #C97630);
     }
     .dots { display: flex; gap: 0.25rem; margin-top: 0.35rem; }
     .dots button {
@@ -243,32 +261,32 @@
       display: block;
       height: 0.45rem;
       border-radius: 999px;
-      background: #27272a;
+      background: #E5D6C3;
     }
-    .dots .done i { background: rgba(212, 175, 90, 0.55); }
-    .dots .now i { background: var(--gold-2); }
+    .dots .done i { background: rgba(179, 96, 36, 0.48); }
+    .dots .now i { background: var(--gold); }
 
-    .analysis h3 { color: var(--gold-2); font-size: 0.9rem; margin: 0 0 0.4rem; font-family: Heebo, sans-serif; }
+    .analysis h3 { color: var(--gold-2); font-size: 0.92rem; margin: 0 0 0.4rem; font-family: Heebo, sans-serif; }
     .analysis p, .analysis li { line-height: 1.75; }
     .analysis-sections { display: grid; gap: 0.55rem; margin-top: 1.1rem; }
     .analysis-acc {
-      border: 1px solid #27272a;
-      background: rgba(9, 9, 11, 0.45);
+      border: 1px solid var(--line);
+      background: #FFFFFF;
       border-radius: 1rem;
       overflow: hidden;
       transition: border-color 0.2s ease, background 0.2s ease;
     }
     .analysis-acc.open {
-      border-color: rgba(212, 175, 90, 0.38);
-      background: rgba(212, 175, 90, 0.04);
+      border-color: rgba(179, 96, 36, 0.42);
+      background: rgba(246, 232, 214, 0.45);
     }
     .analysis-acc.bottom-acc {
-      border-color: rgba(212, 175, 90, 0.25);
-      background: rgba(212, 175, 90, 0.05);
+      border-color: rgba(179, 96, 36, 0.32);
+      background: rgba(206, 126, 58, 0.08);
     }
     .analysis-acc.bottom-acc.open {
-      border-color: rgba(212, 175, 90, 0.5);
-      background: rgba(212, 175, 90, 0.08);
+      border-color: rgba(164, 83, 30, 0.52);
+      background: rgba(206, 126, 58, 0.13);
     }
     .analysis-toggle {
       width: 100%;
@@ -283,10 +301,10 @@
       cursor: pointer;
       text-align: right;
       font-family: Heebo, sans-serif;
-      font-size: 0.95rem;
+      font-size: 0.96rem;
       font-weight: 600;
     }
-    .analysis-toggle:hover { background: rgba(212, 175, 90, 0.06); }
+    .analysis-toggle:hover { background: rgba(179, 96, 36, 0.06); }
     .analysis-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
     .analysis-chev {
       display: inline-block;
@@ -305,13 +323,13 @@
     .analysis-panel-inner { overflow: hidden; }
     .analysis-content {
       padding: 0 1rem 1rem;
-      color: #e4e4e7;
+      color: var(--text-soft);
     }
     .analysis-content p { margin: 0; white-space: pre-line; }
     .analysis-content ul { margin: 0; padding-right: 1.2rem; display: grid; gap: 0.45rem; }
     .bottom {
-      border: 1px solid rgba(212, 175, 90, 0.2);
-      background: rgba(212, 175, 90, 0.05);
+      border: 1px solid rgba(179, 96, 36, 0.28);
+      background: rgba(206, 126, 58, 0.08);
       border-radius: 1rem;
       padding: 1rem;
     }
@@ -319,7 +337,7 @@
       width: 100%;
       background: none;
       border: 0;
-      color: #e4e4e7;
+      color: var(--text);
       display: flex;
       justify-content: space-between;
       gap: 0.75rem;
@@ -327,7 +345,7 @@
       cursor: pointer;
       text-align: right;
     }
-    .acc-item { border-bottom: 1px solid rgba(39, 39, 42, 0.8); }
+    .acc-item { border-bottom: 1px solid var(--line); }
     .acc-item:last-child { border-bottom: 0; }
 
     .toast {
@@ -339,13 +357,15 @@
       transform: translate(-50%, -1rem);
       opacity: 0;
       pointer-events: none;
-      border: 1px solid rgba(212, 175, 90, 0.3);
-      background: rgba(24, 24, 29, 0.95);
+      border: 1px solid rgba(179, 96, 36, 0.35);
+      background: rgba(255, 251, 245, 0.97);
       color: var(--gold-2);
       border-radius: 1rem;
       padding: 0.8rem 1rem;
       text-align: center;
       font-size: 0.9rem;
+      font-weight: 500;
+      box-shadow: 0 12px 30px rgba(72, 44, 20, 0.14);
       transition: 0.25s ease;
     }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -357,25 +377,26 @@
       display: none;
       align-items: center;
       justify-content: center;
-      background: rgba(0,0,0,0.75);
+      background: rgba(54, 37, 22, 0.42);
       padding: 1rem;
       backdrop-filter: blur(6px);
     }
     .overlay.show { display: flex; }
     .modal {
       width: min(100%, 28rem);
-      border: 1px solid #27272a;
-      background: #121215;
+      border: 1px solid var(--line);
+      background: var(--card);
       border-radius: 1.5rem;
       padding: 1.4rem;
+      box-shadow: 0 22px 48px rgba(54, 37, 22, 0.2);
     }
 
     .loader {
       width: 4rem;
       height: 4rem;
       border-radius: 999px;
-      border: 2px solid #27272a;
-      border-top-color: var(--gold-2);
+      border: 2.5px solid #E5D6C3;
+      border-top-color: var(--gold);
       animation: spin 0.8s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
@@ -386,36 +407,37 @@
       border: 0;
       border-radius: 999px;
       background: transparent;
-      color: #3f3f46;
+      color: #9A8470;
       cursor: pointer;
     }
-    .lock:hover { background: #18181b; color: #a1a1aa; }
+    .lock:hover { background: var(--card-2); color: var(--text-soft); }
 
     .statgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
     .stat {
-      border: 1px solid #27272a;
-      background: #09090B;
+      border: 1px solid var(--line);
+      background: #FFFFFF;
       border-radius: 1rem;
       padding: 0.75rem;
       text-align: center;
     }
-    .stat b { display: block; font-size: 1.2rem; }
-    .record { border: 1px solid #27272a; background: rgba(9,9,11,0.9); border-radius: 1rem; padding: 1rem; }
+    .stat b { display: block; font-size: 1.2rem; color: var(--text); font-variant-numeric: tabular-nums; }
+    .record { border: 1px solid var(--line); background: #FFFFFF; border-radius: 1rem; padding: 1rem; }
     pre.block {
       white-space: pre-wrap;
       word-break: break-word;
-      background: #121215;
+      background: #F6EFE6;
+      color: var(--text-soft);
       border-radius: 0.8rem;
       padding: 0.8rem;
       margin: 0;
       font-family: Heebo, sans-serif;
-      font-size: 0.8rem;
-      line-height: 1.6;
+      font-size: 0.82rem;
+      line-height: 1.65;
     }
     .toolbar { display: grid; gap: 0.6rem; }
     @media (min-width: 640px) { .toolbar { grid-template-columns: 1.4fr 0.8fr; } }
     ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-thumb { background: rgba(212, 175, 90, 0.25); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(164, 83, 30, 0.28); border-radius: 999px; }
   </style>
 </head>
 <body class="ambient-bg">
@@ -442,111 +464,63 @@
     const QUESTIONS = [
       {
         id: 1,
-        hasSecondary: true,
+        hasSecondary: false,
         guideTitle: 'שאלה 1: בחירת כוח-על',
-        guideDesc: 'חושפת את הצורך הרגשי העמוק ביותר או תחושת החוסר בחיים — שליטה, חופש, ביטחון, השפעה או חיבור לאחרים — ואת האופן שבו האדם חולם להתגבר על המגבלות שלו.',
+        guideDesc: 'חושפת את הצורך הרגשי העמוק ביותר או תחושת החוסר בחיים — שליטה, חופש, ביטחון, השפעה או חיבור לאחרים — ואת האופן שבו האדם חולם לפעול ולשנות את מציאותו.',
         question: {
-          m: 'אילו יכולת לבחור כוח-על אחד בלבד, מה היית בוחר?',
-          f: 'אילו יכולת לבחור כוח-על אחד בלבד, מה היית בוחרת?',
-          n: 'אילו היה אפשר לבחור כוח-על אחד בלבד, מה היה נבחר?'
+          m: 'אילו יכלת לקבל כח על אחד, מה היית בוחר ומה היית עושה איתו?',
+          f: 'אילו יכלת לקבל כח על אחד, מה היית בוחרת ומה היית עושה איתו?',
+          n: 'אילו היה אפשר לקבל כח על אחד, מה היה נבחר ומה היה נעשה איתו?'
         },
-        secondary: {
-          m: 'למה דווקא את הכוח הזה? מה הדבר הראשון שהיית עושה איתו?',
-          f: 'למה דווקא את הכוח הזה? מה הדבר הראשון שהיית עושה איתו?',
-          n: 'למה דווקא הכוח הזה? מה הדבר הראשון שהיה נעשה איתו?'
-        }
+        secondary: { m: '', f: '', n: '' }
       },
       {
         id: 2,
         hasSecondary: false,
-        guideTitle: 'שאלה 2: החפצים שעל השולחן',
-        guideDesc: 'החדר הריק משמש כמסך השלכתי נקי. מה שמונח על השולחן מייצג את מה שהאדם מחפש, זקוק לו, מתגעגע אליו או מעסיק את התת-מודע שלו ברגע זה בחיים.',
+        guideTitle: 'שאלה 2: החפצים שעל השולחן והתחושה',
+        guideDesc: 'החדר הריק משמש כמסך השלכתי נקי. מה שמונח על השולחן מייצג את מה שמעסיק את התת-מודע, וההרגשה שעוברת ברגע שרואים אותו חושפת את היחס הרגשי האמיתי לצורך הזה — געגוע, שלווה, איום או תקווה.',
         question: {
-          m: 'דמיין שאתה נכנס לחדר לבן וריק לחלוטין, ואין בו כלום מלבד שולחן במרכז. מה מונח על השולחן? (אפשר יותר מדבר אחד)',
-          f: 'דמייני שאת נכנסת לחדר לבן וריק לחלוטין, ואין בו כלום מלבד שולחן במרכז. מה מונח על השולחן? (אפשר יותר מדבר אחד)',
-          n: 'אפשר לדמיין כניסה לחדר לבן וריק לחלוטין, ואין בו כלום מלבד שולחן במרכז. מה מונח על השולחן? (אפשר יותר מדבר אחד)'
+          m: 'דמיין שאתה נכנס לחדר לבן וריק לחלוטין, ואין בו כלום מלבד שולחן במרכז. מה מונח על השולחן, ואיזו הרגשה עוברת בך ברגע שאתה רואה את זה?',
+          f: 'דמייני שאת נכנסת לחדר לבן וריק לחלוטין, ואין בו כלום מלבד שולחן במרכז. מה מונח על השולחן, ואיזו הרגשה עוברת בך ברגע שאת רואה את זה?',
+          n: 'אפשר לדמיין כניסה לחדר לבן וריק לחלוטין, ואין בו כלום מלבד שולחן במרכז. מה מונח על השולחן, ואיזו הרגשה עוברת ברגע שרואים את זה?'
         },
         secondary: { m: '', f: '', n: '' }
       },
       {
         id: 3,
-        hasSecondary: true,
-        guideTitle: 'שאלה 3: שלט החיים',
-        guideDesc: 'משקפת את היחס של האדם לזמן: עומס וצורך במנוחה (עצירה), חרטה או געגוע לעבר (אחורה), חוסר סבלנות או ציפייה לעתיד (קדימה), או צורך בשליטה יצירתית (כפתור מומצא).',
+        hasSecondary: false,
+        guideTitle: 'שאלה 3: שלט החיים ומתי לוחצים',
+        guideDesc: 'משקפת את היחס של האדם לזמן וללחץ: בחירת הכפתור יחד עם הרגע שבו הוא לוחץ עליו מגלים מתי העומס, הגעגוע או הציפייה נעשים חזקים במיוחד.',
         question: {
-          m: 'אם היית מקבל שלט רחוק לחיים שיש בו רק כפתור אחד פעיל: Pause (עצירה), Rewind (הרצה אחורה) או Fast Forward (הרצה קדימה) — איזה כפתור היית בוחר? (ניתן להמציא כפתור משלך)',
-          f: 'אם היית מקבלת שלט רחוק לחיים שיש בו רק כפתור אחד פעיל: Pause (עצירה), Rewind (הרצה אחורה) או Fast Forward (הרצה קדימה) — איזה כפתור היית בוחרת? (ניתן להמציא כפתור משלך)',
-          n: 'אם היה מתקבל שלט רחוק לחיים שיש בו רק כפתור אחד פעיל: Pause (עצירה), Rewind (הרצה אחורה) או Fast Forward (הרצה קדימה) — איזה כפתור היה נבחר? (ניתן להמציא כפתור)'
+          m: 'אם היית מקבל שלט רחוק לחיים עם כפתור אחד פעיל בלבד (Pause / Rewind / Fast Forward — או כפתור משלך), מה היית בוחר, ומתי בחיים היית לוחץ עליו?',
+          f: 'אם היית מקבלת שלט רחוק לחיים עם כפתור אחד פעיל בלבד (Pause / Rewind / Fast Forward — או כפתור משלך), מה היית בוחרת, ומתי בחיים היית לוחצת עליו?',
+          n: 'אם היה מתקבל שלט רחוק לחיים עם כפתור אחד פעיל בלבד (Pause / Rewind / Fast Forward — או כפתור משלך), מה היה נבחר, ומתי בחיים הייתה מתבצעת לחיצה עליו?'
         },
-        secondary: {
-          m: 'ולמה דווקא את הכפתור הזה?',
-          f: 'ולמה דווקא את הכפתור הזה?',
-          n: 'ולמה דווקא הכפתור הזה?'
-        }
+        secondary: { m: '', f: '', n: '' }
       },
       {
         id: 4,
-        hasSecondary: true,
-        guideTitle: 'שאלה 4: כוח בטבע',
-        guideDesc: 'מבטאת את התפיסה העצמית של הטמפרמנט, האנרגיה והעוצמה הפנימית — כיצד האדם חווה את עצמו כשהוא פועל באופן טבעי, ואיזו השפעה הוא מאמין שיש לו על הסביבה.',
+        hasSecondary: false,
+        guideTitle: 'שאלה 4: החוק העולמי ומי היה סובל ממנו',
+        guideDesc: 'החוק חושף את הערך המוסרי המרכזי ואת הפצע מול העולם, והתיאור של "מי הכי היה סובל" מאיר את ה"צל" — התכונות או האנשים שיוצרים את החיכוך הרגשי הכי עמוק.',
         question: {
-          m: 'אם היית תופעת טבע / כוח בטבע — מה היית?',
-          f: 'אם היית תופעת טבע / כוח בטבע — מה היית?',
-          n: 'אם החיים היו תופעת טבע / כוח בטבע — מה זה היה?'
+          m: 'איזה חוק אחד היית מחוקק שכולם בעולם היו חייבים לציית לו החל ממחר בבוקר — ואיזה סוג של אדם הכי היה סובל מהחוק הזה?',
+          f: 'איזה חוק אחד היית מחוקקת שכולם בעולם היו חייבים לציית לו החל ממחר בבוקר — ואיזה סוג של אדם הכי היה סובל מהחוק הזה?',
+          n: 'איזה חוק אחד היה נחקק כך שכולם בעולם היו חייבים לציית לו החל ממחר בבוקר — ואיזה סוג של אדם הכי היה סובל מהחוק הזה?'
         },
-        secondary: {
-          m: 'ולמה דווקא את זה?',
-          f: 'ולמה דווקא את זה?',
-          n: 'ולמה דווקא זה?'
-        }
+        secondary: { m: '', f: '', n: '' }
       },
       {
         id: 5,
-        hasSecondary: true,
-        guideTitle: 'שאלה 5: החוק העולמי',
-        guideDesc: 'חושפת את הערך המוסרי המרכזי ואת הפצע החברתי או האישי שהאדם חווה מול העולם — מה לדעתו "חסר" או "שבור" באנושות ודורש תיקון מיידי.',
+        hasSecondary: false,
+        guideTitle: 'שאלה 5: ספר החיים והסוד של הגיבור',
+        guideDesc: 'הז׳אנר ושם הפרק הנוכחי משקפים את הנרטיב הפנימי ואת תחושת התקופה בחיים. מה שהקוראים עדיין לא יודעים על הגיבור חושף אמת פנימית, פגיעות או חלק שמור שלא תמיד נראה כלפי חוץ.',
         question: {
-          m: 'איזה חוק אחד היית מחוקק שכולם בעולם היו חייבים לציית לו החל ממחר בבוקר?',
-          f: 'איזה חוק אחד היית מחוקקת שכולם בעולם היו חייבים לציית לו החל ממחר בבוקר?',
-          n: 'איזה חוק אחד היה נחקק, כך שכולם בעולם היו חייבים לציית לו החל ממחר בבוקר?'
+          m: 'אם החיים שלך עד היום היו ספר — מאיזה ז\'אנר הוא היה, איך היה נקרא הפרק הנוכחי, ומה הדבר האחד שהקוראים עדיין לא יודעים על הגיבור הראשי?',
+          f: 'אם החיים שלך עד היום היו ספר — מאיזה ז\'אנר הוא היה, איך היה נקרא הפרק הנוכחי, ומה הדבר האחד שהקוראים עדיין לא יודעים על הגיבורה הראשית?',
+          n: 'אם החיים עד היום היו ספר — מאיזה ז\'אנר הוא היה, איך היה נקרא הפרק הנוכחי, ומה הדבר האחד שהקוראים עדיין לא יודעים על הדמות הראשית?'
         },
-        secondary: {
-          m: 'למה דווקא את החוק הזה?',
-          f: 'למה דווקא את החוק הזה?',
-          n: 'למה דווקא החוק הזה?'
-        }
-      },
-      {
-        id: 6,
-        hasSecondary: true,
-        guideTitle: 'שאלה 6: ספר החיים',
-        guideDesc: 'מאירה את הנרטיב הפנימי שהאדם מספר לעצמו על סיפור חייו (דרמה, קומדיה, מסע, מתח), את הכותרת שמתמצתת את חייו עד היום, ואת הציפיות והתקוות שלו מהעתיד.',
-        question: {
-          m: 'אם היו כותבים ספר על החיים שלך עד היום, מאיזה ז\'אנר הוא היה ואיך היו קוראים לו?',
-          f: 'אם היו כותבים ספר על החיים שלך עד היום, מאיזה ז\'אנר הוא היה ואיך היו קוראים לו?',
-          n: 'אם היו כותבים ספר על החיים עד היום, מאיזה ז\'אנר הוא היה ואיך היו קוראים לו?'
-        },
-        secondary: {
-          m: 'איך היו נקראים הפרקים הבאים?',
-          f: 'איך היו נקראים הפרקים הבאים?',
-          n: 'איך היו נקראים הפרקים הבאים?'
-        }
-      },
-      {
-        id: 7,
-        hasSecondary: true,
-        guideTitle: 'שאלה 7: החפץ המוצל מהאש',
-        guideDesc: 'ממקדת את מה שמעניק לאדם עוגן רגשי, זהות ושייכות ברגעי קיצון — הבחירה חושפת מה באמת אי אפשר להחליף בחייו.',
-        question: {
-          m: 'הבית שלך עולה באש, כולם בחוץ ובטוחים, ויש לך 30 שניות להציל חפץ אחד בלבד (לא כסף ולא מסמכים). מה אתה לוקח?',
-          f: 'הבית שלך עולה באש, כולם בחוץ ובטוחים, ויש לך 30 שניות להציל חפץ אחד בלבד (לא כסף ולא מסמכים). מה את לוקחת?',
-          n: 'הבית עולה באש, כולם בחוץ ובטוחים, ויש 30 שניות להציל חפץ אחד בלבד (לא כסף ולא מסמכים). מה נלקח?'
-        },
-        secondary: {
-          m: 'ולמה דווקא את החפץ הזה?',
-          f: 'ולמה דווקא את החפץ הזה?',
-          n: 'ולמה דווקא החפץ הזה?'
-        }
+        secondary: { m: '', f: '', n: '' }
       }
     ];
 
@@ -1258,23 +1232,14 @@
     function formatAnalysisPlain(analysis) {
       if (!analysis) return '';
       const strengths = (analysis.strengths || []).map((s) => `• ${s}`).join('\n');
-      const tips = (analysis.lifeTips || []).map((s) => `• ${s}`).join('\n');
       return [
-        `הארכיטיפ: ${analysis.archetype || ''}`,
+        `הארכיטיפ שלך: ${analysis.archetype || ''}`,
         '',
         `החוט המקשר:\n${analysis.commonThread || ''}`,
         '',
         `עוצמות ומוטיבציות:\n${strengths}`,
         '',
-        `מנגנוני הגנה ומתחים:\n${analysis.tensions || ''}`,
-        '',
-        `תובנות לחיים:\n${analysis.lifeInsights || ''}`,
-        '',
-        `זוגיות ויחסים בין-אישיים:\n${analysis.relationships || ''}`,
-        '',
-        `קריירה ומקום עבודה:\n${analysis.career || ''}`,
-        '',
-        `טיפים לאורך החיים:\n${tips}`,
+        `מנגנוני הגנה, צל ומתחים:\n${analysis.tensions || ''}`,
         '',
         `בשורה התחתונה:\n${analysis.bottomLine || ''}`
       ].join('\n');
@@ -1304,7 +1269,7 @@
       return [
         'אהבתם ? שלחו את השאלון למישהו שחשוב לכם ובקשו ממנו שישתף אתכם בניתוח שקיבל.',
         '',
-        'פנימה — שאלון השלכתי של 7 שאלות, עם ניתוח אישי.',
+        'פנימה — שאלון השלכתי של 5 שאלות, עם ניתוח אישי.',
         'אפשר למלא כאן:',
         pageUrl
       ].join('\n');
@@ -1628,7 +1593,7 @@
       const safeName = cleanAnswer(name) || 'הנשאל';
       const v = voice === 'f' || voice === 'n' ? voice : 'm';
       const A = (answers || []).map((a) => ({ answer: cleanAnswer(a?.answer), reason: cleanAnswer(a?.reason) }));
-      while (A.length < 7) A.push({ answer: '', reason: '' });
+      while (A.length < 5) A.push({ answer: '', reason: '' });
       const q = (s, n) => clipText(s, n);
       const themes = detectThemes(A);
 
@@ -1642,8 +1607,8 @@
 
       const p = normalizeProfile(profile || state.profile);
       const seeNeed = /רנטגן|לראות|שקיפ|אמת|לחשוף|לדעת|עין|מבט/.test(`${A[0].answer} ${A[0].reason} ${A[1].answer}`);
-      const quietNeed = themes.includes('מנוחה') || themes.includes('ביטחון') || /שקט|מנוח|שינה|יער|עציר/.test(`${A[2].answer} ${A[3].answer} ${A[4].answer} ${A[6].answer}`);
-      const adventure = /הרפתק|הפתע|מסע|דרמ|מתח/.test(A[5].answer);
+      const quietNeed = themes.includes('מנוחה') || themes.includes('ביטחון') || /שקט|מנוח|שינה|יער|עציר/.test(`${A[1].answer} ${A[2].answer} ${A[3].answer} ${A[4].answer}`);
+      const adventure = /הרפתק|הפתע|מסע|דרמ|מתח/.test(A[4].answer);
 
       const sentences = [];
       sentences.push(`${safeName}, התשובות לא עומדות כל אחת לחוד. הן חוזרות אל אותו צורך מכמה כיוונים.`);
@@ -1652,12 +1617,10 @@
           ? `הכוח «${q(A[0].answer)}» מדבר על רצון לראות מעבר למה שמוצג. זה לא רק סקרנות: זו דרך להרגיש בטוח יותר כשיש פחות ערפל.`
           : `הכוח «${q(A[0].answer)}»${A[0].reason ? `, מתוך «${q(A[0].reason, 70)}»` : ''} מסמן את מה שחסר או את מה שמבקש יותר מקום בחיים.`);
       }
-      if (A[1].answer) sentences.push(`כשהחדר מתרוקן, על השולחן נשאר «${q(A[1].answer)}». זה מה שמחזיק כשמורידים רעש, תפקידים וציפיות.`);
+      if (A[1].answer) sentences.push(`כשהחדר מתרוקן, על השולחן והתחושה סביבו מופיע «${q(A[1].answer)}». זה מה שמעסיק ומעורר רגש כשמורידים רעש, תפקידים וציפיות.`);
       if (A[2].answer) sentences.push(`בשלט החיים נבחר «${q(A[2].answer, 60)}». ${timeInsight}`.trim());
-      if (A[3].answer) sentences.push(`הדימוי «${q(A[3].answer)}» מתאר איך הכוח הפנימי מרגיש כשהוא לא צריך להוכיח את עצמו.`);
-      if (A[4].answer) sentences.push(`החוק «${q(A[4].answer)}» הוא לא רק דעה על העולם. הוא מצביע על מה שכבר עייף או פצוע במפגש עם אנשים.`);
-      if (A[5].answer) sentences.push(`סיפור החיים מתואר כ«${q(A[5].answer, 90)}». כך נראה הנרטיב הפנימי מבפנים: לא רק מה קורה, אלא איזה ז'אנר ושם הוא מקבל.`);
-      if (A[6].answer) sentences.push(`ברגע האש נלקח «${q(A[6].answer)}». כשאין זמן להסברים, זה מה שנחשב באמת.`);
+      if (A[3].answer) sentences.push(`החוק «${q(A[3].answer, 90)}» לא רק מנסח עמדה על העולם — הוא מאיר גם איפה נחווה חיכוך מול אנשים שפועלים הפוך מהערך הזה.`);
+      if (A[4].answer) sentences.push(`ספר החיים והחלק הנסתר של הגיבור («${q(A[4].answer, 90)}») מציירים איך הסיפור נחווה מבפנים ומה עדיין נשמר מאחורי הקלעים.`);
       const profileLine = profileInsight(p, A, themes);
       if (profileLine) sentences.push(profileLine);
       if (quietNeed && seeNeed) sentences.push('החיבור בין הרצון לראות בבירור לבין הצורך בשקט הוא לב התמונה: בהירות בלי מנוחה הופכת לדריכות, ומנוחה בלי בהירות משאירה סימני שאלה.');
@@ -1667,17 +1630,16 @@
       if (A[0].answer) strengths.push(seeNeed
         ? `יש יכולת לזהות מה לא נאמר. הכוח «${q(A[0].answer, 70)}» מראה רגישות למה שמסתתר מאחורי המילים.`
         : `הצורך נאמר בלי טשטוש: «${q(A[0].answer, 90)}».`);
-      if (A[1].answer) strengths.push(`יש עוגן פנימי ברור: «${q(A[1].answer, 80)}». כשהכול מתרוקן, עדיין ידוע מה חשוב.`);
-      if (A[4].answer) strengths.push(`יש מצפן ערכי: «${q(A[4].answer, 80)}». הערך הזה יכול להפוך גם לסטנדרט גבוה כלפי אחרים.`);
-      if (A[6].answer) strengths.push(`ברגע קיצון הבחירה חדה: «${q(A[6].answer, 80)}». זה סימן שיש סדר עדיפויות, גם בלי זמן לחשוב.`);
-      if (A[3].answer && strengths.length < 4) strengths.push(`הדימוי העצמי חי: «${q(A[3].answer, 80)}». יש תמונה של איך הכוח פועל כשהוא טבעי.`);
+      if (A[1].answer) strengths.push(`יש חיבור ברור לרגש פנימי: «${q(A[1].answer, 80)}». כשהכול מתרוקן, עדיין ידוע מה נוגע בפנים.`);
+      if (A[3].answer) strengths.push(`יש מצפן ערכי חד: «${q(A[3].answer, 80)}». הוא מבהיר מה נחוץ כדי להרגיש הוגנות וכבוד.`);
+      if (A[4].answer) strengths.push(`יש עומק נרטיבי ומודעות למה שמתחת לפני השטח: «${q(A[4].answer, 80)}».`);
       if (!strengths.length) strengths.push('גם בתשובות קצרות יש עמדה: הבחירה במה לגעת, ובמה לא.');
 
       const tensions = [];
-      if (A[2].answer && A[5].answer) tensions.push(`יש פער בין «${q(A[2].answer, 42)}» לבין ספר החיים «${q(A[5].answer, 42)}». מצד אחד יש צורך לעצור או לשנות קצב, ומצד שני הסיפור עדיין נחווה כתנועה או כהפתעה.`);
+      if (A[2].answer && A[4].answer) tensions.push(`יש פער בין «${q(A[2].answer, 42)}» לבין הפרק והסוד בספר החיים («${q(A[4].answer, 42)}»). מצד אחד יש צורך לעצור או לשנות קצב, ומצד שני יש אמת פנימית שעדיין לא לגמרי נחשפת החוצה.`);
       if (quietNeed && adventure) tensions.push('המשיכה אל שקט ומנוחה חיה לצד סיפור של הרפתקה או הפתעה. שניהם אמיתיים, והם לא תמיד מבקשים את אותו יום.');
-      if (A[0].answer && A[6].answer) tensions.push(`הכוח «${q(A[0].answer, 36)}» רחב, והחפץ «${q(A[6].answer, 36)}» קרוב לגוף. המתח הוא בין מה שרוצים להבין בעולם לבין מה שצריך כדי להרגיש מוגן.`);
-      if (A[4].answer && A[1].answer) tensions.push(`החוק «${q(A[4].answer, 40)}» מביט אל כולם, והשולחן «${q(A[1].answer, 40)}» מביט פנימה. כשהמבט החוצה חזק, קל לדחות את מה שמונח בשקט אצלך.`);
+      if (A[3].answer && A[1].answer) tensions.push(`החוק «${q(A[3].answer, 40)}» מביט אל העולם בחוץ ואל מי שמפריע בו, והשולחן «${q(A[1].answer, 40)}» מביט פנימה אל הרגש. כשהמבט החוצה חד, קל לשמור את הפגיעות מאחורי הקלעים.`);
+      if (A[0].answer && A[4].answer) tensions.push(`הכוח «${q(A[0].answer, 36)}» מכוון לפעולה והשפעה, בעוד הגיבור בספר שומר לעצמו רובד נסתר («${q(A[4].answer, 36)}»).`);
       if (!tensions.length) tensions.push('ככל שהתשובות קצרות יותר, כך גדל המשקל של כל מילה. ייתכן שזו זהירות: לא למסור את העומק לפני שיש אמון.');
 
       const lifeInsights = [
@@ -1693,33 +1655,33 @@
         seeNeed
           ? 'הצורך לראות בבירור הוא כוח, כל עוד הוא לא הופך לבדיקה מתמדת של אנשים ומצבים. בהירות טובה כשהיא משרתת החלטה, לא כשהיא מחליפה מנוחה.'
           : 'מה שחוזר בתשובות כדאי לקחת כמצפן לשבוע הקרוב: לא כהגדרה קבועה, אלא כשאלה חיה על מה באמת נחוץ עכשיו.',
-        A[6].answer ? `החפץ «${q(A[6].answer, 50)}» יכול לשמש תזכורת יומיומית: מה מחזיר תחושת בית גם כשהיום עמוס.` : ''
+        A[4].answer ? `הרובד הנסתר של הגיבור («${q(A[4].answer, 50)}») מזכיר לבדוק כמה מקום מקבל החלק שלא תמיד מוצג לאחרים.` : ''
       ].filter(Boolean).join(' ');
 
       let relationships;
       if (p.maritalStatus === 'relationship' || p.maritalStatus === 'married') {
         relationships = you(v,
-          `בזוגיות, הדפוס כאן מבקש קשר שבו אפשר לראות ולהיראות בלי הצגה. ${quietNeed ? 'שקט משותף, הקשבה בלי למהר לתקן, ומקום לעצור באמצע שיחה יכולים לחזק את הביטחון.' : 'כדאי לבדוק איפה אתה אומר את הצורך במלואו, ואיפה אתה מצפה שיבינו אותו בלי מילים.'} ${seeNeed ? 'הרצון להבין לעומק עוזר כשהוא מגיע כסקרנות, ופחות כשאלון.' : ''}`.trim(),
-          `בזוגיות, הדפוס כאן מבקש קשר שבו אפשר לראות ולהיראות בלי הצגה. ${quietNeed ? 'שקט משותף, הקשבה בלי למהר לתקן, ומקום לעצור באמצע שיחה יכולים לחזק את הביטחון.' : 'כדאי לבדוק איפה את אומרת את הצורך במלואו, ואיפה את מצפה שיבינו אותו בלי מילים.'} ${seeNeed ? 'הרצון להבין לעומק עוזר כשהוא מגיע כסקרנות, ופחות כשאלון.' : ''}`.trim(),
-          `בקשר הזוגי, הדפוס כאן מבקש מקום שבו אפשר לראות ולהיראות בלי הצגה. ${quietNeed ? 'שקט משותף והקשבה בלי למהר לתקן יכולים לחזק את הביטחון.' : 'כדאי לבדוק איפה הצורך נאמר במלואו, ואיפה מצפים שיבינו אותו בלי מילים.'}`
+          `בזוגיות, הדפוס כאן מבקש קשר שבו אפשר להראות גם את מה שהקוראים עוד לא יודעים. ${quietNeed ? 'שקט משותף, הקשבה בלי למהר לתקן, ומקום לעצור באמצע שיחה יכולים לחזק את הביטחון.' : 'כדאי לבדוק איפה אתה אומר את הצורך במלואו, ואיפה אתה מצפה שיבינו אותו בלי מילים.'} ${seeNeed ? 'הרצון להבין לעומק עוזר כשהוא מגיע כסקרנות, ופחות כשאלון.' : ''}`.trim(),
+          `בזוגיות, הדפוס כאן מבקש קשר שבו אפשר להראות גם את מה שהקוראים עוד לא יודעים. ${quietNeed ? 'שקט משותף, הקשבה בלי למהר לתקן, ומקום לעצור באמצע שיחה יכולים לחזק את הביטחון.' : 'כדאי לבדוק איפה את אומרת את הצורך במלואו, ואיפה את מצפה שיבינו אותו בלי מילים.'} ${seeNeed ? 'הרצון להבין לעומק עוזר כשהוא מגיע כסקרנות, ופחות כשאלון.' : ''}`.trim(),
+          `בקשר הזוגי, הדפוס כאן מבקש מקום שבו אפשר להראות גם את מה שנסתר מהעין. ${quietNeed ? 'שקט משותף והקשבה בלי למהר לתקן יכולים לחזק את הביטחון.' : 'כדאי לבדוק איפה הצורך נאמר במלואו, ואיפה מצפים שיבינו אותו בלי מילים.'}`
         );
       } else if (p.maritalStatus === 'divorced' || p.maritalStatus === 'widowed') {
         relationships = you(v,
-          `אחרי שינוי במצב המשפחתי, התשובות מצביעות על צורך בקשר שלא דורש ממך לוותר על מה שמחזיק אותך. ${A[6].answer ? `«${q(A[6].answer, 40)}» יכול לסמן מה חייב להישאר גם כשבונים קרבה מחדש.` : 'כדאי לבחור קרבה בקצב שלא מוחק את הצורך במנוחה ובבהירות.'}`,
-          `אחרי שינוי במצב המשפחתי, התשובות מצביעות על צורך בקשר שלא דורש ממך לוותר על מה שמחזיק אותך. ${A[6].answer ? `«${q(A[6].answer, 40)}» יכול לסמן מה חייב להישאר גם כשבונים קרבה מחדש.` : 'כדאי לבחור קרבה בקצב שלא מוחק את הצורך במנוחה ובבהירות.'}`,
+          `אחרי שינוי במצב המשפחתי, התשובות מצביעות על צורך בקשר שלא דורש ממך לוותר על מה שמחזיק אותך. ${A[3].answer ? `הגבול שעולה מהחוק («${q(A[3].answer, 40)}») יכול לסמן מה חייב להיות ברור גם כשבונים קרבה מחדש.` : 'כדאי לבחור קרבה בקצב שלא מוחק את הצורך במנוחה ובבהירות.'}`,
+          `אחרי שינוי במצב המשפחתי, התשובות מצביעות על צורך בקשר שלא דורש ממך לוותר על מה שמחזיק אותך. ${A[3].answer ? `הגבול שעולה מהחוק («${q(A[3].answer, 40)}») יכול לסמן מה חייב להיות ברור גם כשבונים קרבה מחדש.` : 'כדאי לבחור קרבה בקצב שלא מוחק את הצורך במנוחה ובבהירות.'}`,
           `אחרי שינוי במצב המשפחתי, התשובות מצביעות על צורך בקשר שלא דורש לוותר על מה שמחזיק. כדאי לבחור קרבה בקצב שלא מוחק מנוחה ובהירות.`
         );
       } else {
         relationships = you(v,
-          `ביחסים, נראה שחשוב לך לדעת עם מי אתה עומד לפני שאתה נפתח עד הסוף. ${seeNeed ? 'היכולת לקרוא אנשים היא יתרון, אם היא לא הופכת למבחן מתמשך.' : 'כדאי לשים לב אם אתה מחכה לביטחון מלא לפני שאתה מראה צורך.'} ${quietNeed ? 'קשר שמתאים לך כנראה יכלול גם מקום לשקט, לא רק לגירוי.' : ''}`,
-          `ביחסים, נראה שחשוב לך לדעת עם מי את עומדת לפני שאת נפתחת עד הסוף. ${seeNeed ? 'היכולת לקרוא אנשים היא יתרון, אם היא לא הופכת למבחן מתמשך.' : 'כדאי לשים לב אם את מחכה לביטחון מלא לפני שאת מראה צורך.'} ${quietNeed ? 'קשר שמתאים לך כנראה יכלול גם מקום לשקט, לא רק לגירוי.' : ''}`,
-          `ביחסים, נראה שחשוב לדעת עם מי עומדים לפני שנפתחים עד הסוף. ${seeNeed ? 'היכולת לקרוא אנשים היא יתרון, אם היא לא הופכת למבחן מתמשך.' : 'כדאי לשים לב אם מחכים לביטחון מלא לפני שמראים צורך.'}`
+          `ביחסים, נראה שחשוב לך לדעת עם מי אתה עומד לפני שאתה חושף את הצד הנסתר שלך. ${seeNeed ? 'היכולת לקרוא אנשים היא יתרון, אם היא לא הופכת למבחן מתמשך.' : 'כדאי לשים לב אם אתה מחכה לביטחון מלא לפני שאתה מראה צורך.'} ${quietNeed ? 'קשר שמתאים לך כנראה יכלול גם מקום לשקט, לא רק לגירוי.' : ''}`,
+          `ביחסים, נראה שחשוב לך לדעת עם מי את עומדת לפני שאת חושפת את הצד הנסתר שלך. ${seeNeed ? 'היכולת לקרוא אנשים היא יתרון, אם היא לא הופכת למבחן מתמשך.' : 'כדאי לשים לב אם את מחכה לביטחון מלא לפני שאת מראה צורך.'} ${quietNeed ? 'קשר שמתאים לך כנראה יכלול גם מקום לשקט, לא רק לגירוי.' : ''}`,
+          `ביחסים, נראה שחשוב לדעת עם מי עומדים לפני שחושפים את הצד הנסתר. ${seeNeed ? 'היכולת לקרוא אנשים היא יתרון, אם היא לא הופכת למבחן מתמשך.' : 'כדאי לשים לב אם מחכים לביטחון מלא לפני שמראים צורך.'}`
         );
       }
 
       const career = you(v,
-        `${seeNeed ? 'בעבודה, הכוח שלך יכול לבוא לידי ביטוי במקומות שבהם צריך להבין מה באמת קורה: אבחון, תכנון, מחקר, ניהול או כל תפקיד שדורש ראייה חדה.' : 'בעבודה, כדאי לחפש תפקיד שבו הבחירות שלך מקבלות מקום, ולא רק ביצוע של קצב של אחרים.'} ${quietNeed ? 'סביבה רועשת, עמוסה או בלי גבולות עלולה לשחוק אותך מהר יותר ממה שנראה. כדאי לשמור חלונות של ריכוז ושקט.' : 'כדאי לבדוק אם הקצב הנוכחי מאפשר לך לחשוב, או רק להגיב.'} ${A[4].answer ? `הערך «${q(A[4].answer, 40)}» יכול להפוך גם לקושי מול צוות אם הוא נאמר כדרישה ולא כהזמנה.` : ''}`,
-        `${seeNeed ? 'בעבודה, הכוח שלך יכול לבוא לידי ביטוי במקומות שבהם צריך להבין מה באמת קורה: אבחון, תכנון, מחקר, ניהול או כל תפקיד שדורש ראייה חדה.' : 'בעבודה, כדאי לחפש תפקיד שבו הבחירות שלך מקבלות מקום, ולא רק ביצוע של קצב של אחרים.'} ${quietNeed ? 'סביבה רועשת, עמוסה או בלי גבולות עלולה לשחוק אותך מהר יותר ממה שנראה. כדאי לשמור חלונות של ריכוז ושקט.' : 'כדאי לבדוק אם הקצב הנוכחי מאפשר לך לחשוב, או רק להגיב.'} ${A[4].answer ? `הערך «${q(A[4].answer, 40)}» יכול להפוך גם לקושי מול צוות אם הוא נאמר כדרישה ולא כהזמנה.` : ''}`,
+        `${seeNeed ? 'בעבודה, הכוח שלך יכול לבוא לידי ביטוי במקומות שבהם צריך להבין מה באמת קורה: אבחון, תכנון, מחקר, ניהול או כל תפקיד שדורש ראייה חדה.' : 'בעבודה, כדאי לחפש תפקיד שבו הבחירות שלך מקבלות מקום, ולא רק ביצוע של קצב של אחרים.'} ${quietNeed ? 'סביבה רועשת, עמוסה או בלי גבולות עלולה לשחוק אותך מהר יותר ממה שנראה. כדאי לשמור חלונות של ריכוז ושקט.' : 'כדאי לבדוק אם הקצב הנוכחי מאפשר לך לחשוב, או רק להגיב.'} ${A[3].answer ? `הערך שבבסיס החוק («${q(A[3].answer, 40)}») עשוי להסביר גם אילו טיפוסים בעבודה מעוררים בך התנגדות.` : ''}`,
+        `${seeNeed ? 'בעבודה, הכוח שלך יכול לבוא לידי ביטוי במקומות שבהם צריך להבין מה באמת קורה: אבחון, תכנון, מחקר, ניהול או כל תפקיד שדורש ראייה חדה.' : 'בעבודה, כדאי לחפש תפקיד שבו הבחירות שלך מקבלות מקום, ולא רק ביצוע של קצב של אחרים.'} ${quietNeed ? 'סביבה רועשת, עמוסה או בלי גבולות עלולה לשחוק אותך מהר יותר ממה שנראה. כדאי לשמור חלונות של ריכוז ושקט.' : 'כדאי לבדוק אם הקצב הנוכחי מאפשר לך לחשוב, או רק להגיב.'} ${A[3].answer ? `הערך שבבסיס החוק («${q(A[3].answer, 40)}») עשוי להסביר גם אילו טיפוסים בעבודה מעוררים בך התנגדות.` : ''}`,
         `${seeNeed ? 'בעבודה, הכוח יכול לבוא לידי ביטוי במקומות שבהם צריך להבין מה באמת קורה.' : 'בעבודה, כדאי לחפש תפקיד שבו יש מקום לבחירה, ולא רק לקצב של אחרים.'} ${quietNeed ? 'סביבה רועשת או בלי גבולות עלולה לשחוק מהר. כדאי לשמור חלונות של ריכוז ושקט.' : 'כדאי לבדוק אם הקצב הנוכחי מאפשר חשיבה, או רק תגובה.'}`
       );
 
@@ -1730,8 +1692,8 @@
         seeNeed
           ? 'כשמשהו לא ברור, שאל שאלה אחת ישירה במקום לנחש לבד את כל התמונה.'
           : 'כתוב בסוף היום משפט אחד על מה היה חשוב, ומשפט אחד על מה גזל יותר מדי כוח.',
-        A[6].answer
-          ? `שמור על גישה קבועה ל«${q(A[6].answer, 36)}» או למה שהוא מייצג: מנוחה, בית, או תחושת ביטחון.`
+        A[4].answer
+          ? 'תן לאדם קרוב אחד הצצה קטנה לחלק בך שבדרך כלל נשאר מאחורי הקלעים.'
           : 'שמור על דבר אחד קטן שמחזיר אותך לעצמך אחרי יום עמוס.',
         p.maritalStatus === 'relationship' || p.maritalStatus === 'married'
           ? 'בשיחה קרובה, אמור קודם מה אתה צריך, ורק אחר כך מה לא עבד.'
@@ -1747,26 +1709,26 @@
         lifeTips[3] = 'ביחסים חדשים, כדאי לבדוק לא רק אם יש משיכה, אלא אם יש מקום להיות בלי הצגה.';
       }
 
-      const anchor = q(A[6].answer, 52) || q(A[4].answer, 52) || q(A[0].answer, 52);
-      const image = q(A[3].answer, 32);
+      const anchor = q(A[3].answer, 52) || q(A[1].answer, 52) || q(A[0].answer, 52);
+      const image = q(A[4].answer, 32);
       let bottomLine;
       if (anchor && image) {
         bottomLine = you(v,
-          `הכיוון שלך עובר דרך «${anchor}» ודרך הדימוי «${image}»: לראות נכון, ואז לשמור על מה שמחזיר אותך לעצמך.`,
-          `הכיוון שלך עובר דרך «${anchor}» ודרך הדימוי «${image}»: לראות נכון, ואז לשמור על מה שמחזיר אותך לעצמך.`,
-          `הכיוון עובר דרך «${anchor}» ודרך הדימוי «${image}»: לראות נכון, ואז לשמור על מה שמחזיר פנימה.`
+          `הכיוון שלך עובר דרך «${anchor}» ודרך ספר החיים «${image}»: לתת מקום גם לערך הברור וגם לחלק שפחות נחשף.`,
+          `הכיוון שלך עובר דרך «${anchor}» ודרך ספר החיים «${image}»: לתת מקום גם לערך הברור וגם לחלק שפחות נחשף.`,
+          `הכיוון עובר דרך «${anchor}» ודרך ספר החיים «${image}»: לתת מקום גם לערך הברור וגם לחלק שפחות נחשף.`
         );
       } else if (anchor) {
         bottomLine = you(v,
-          `מה שאתה לא מוותר עליו, גם כשצריך לבחור מהר, הוא «${anchor}».`,
-          `מה שאת לא מוותרת עליו, גם כשצריך לבחור מהר, הוא «${anchor}».`,
-          `מה שלא מוותרים עליו כאן הוא «${anchor}».`
+          `המצפן שלא כדאי לוותר עליו כאן הוא «${anchor}».`,
+          `המצפן שלא כדאי לוותר עליו כאן הוא «${anchor}».`,
+          `המצפן המרכזי כאן הוא «${anchor}».`
         );
-      } else if (image) bottomLine = `הדימוי שמחזיק את התמונה הוא «${image}».`;
+      } else if (image) bottomLine = `הסיפור שמחזיק את התמונה הוא «${image}».`;
       else bottomLine = 'גם בלי פירוט ארוך, עצם המענה היא עמדה.';
 
       return {
-        archetype: archetypeTitle(A[3].answer, A[5].answer, A[0].answer, themes),
+        archetype: archetypeTitle('', A[4].answer, A[0].answer, themes),
         commonThread: sentences.join(' '),
         strengths: strengths.slice(0, 4),
         tensions: tensions.slice(0, 3).join(' '),
@@ -1788,16 +1750,11 @@
     function normalizeAnalysis(raw, local) {
       const a = raw && typeof raw === 'object' ? raw : {};
       const strengths = asTextList(a.strengths);
-      const lifeTips = asTextList(a.lifeTips);
       return {
         archetype: cleanAnswer(a.archetype) || local.archetype,
         commonThread: cleanAnswer(a.commonThread) || local.commonThread,
         strengths: strengths.length ? strengths : local.strengths,
         tensions: cleanAnswer(a.tensions) || local.tensions,
-        lifeInsights: cleanAnswer(a.lifeInsights) || local.lifeInsights,
-        relationships: cleanAnswer(a.relationships) || local.relationships,
-        career: cleanAnswer(a.career) || local.career,
-        lifeTips: lifeTips.length ? lifeTips : local.lifeTips,
         bottomLine: cleanAnswer(a.bottomLine) || local.bottomLine,
         source: a.source === 'ai' ? 'ai' : 'local',
         fallbackReason: a.fallbackReason || '',
@@ -1808,11 +1765,7 @@
     function ensureDeepAnalysis(analysis, name, answers, profile) {
       const local = buildLocalAnalysis(name, answers, state.voice, profile);
       if (!analysis) return local;
-      if (analysis.source === 'ai') return normalizeAnalysis(analysis, local);
-      if (analysis.relationships && analysis.career && (analysis.lifeTips || []).length && analysis.lifeInsights) {
-        return normalizeAnalysis(analysis, local);
-      }
-      return { ...local, fallbackReason: analysis.fallbackReason || '' };
+      return normalizeAnalysis(analysis, local);
     }
 
     function parseModelJson(text) {
@@ -1936,36 +1889,45 @@
         return `שאלה ${i + 1}: ${a.question}\nתשובה: ${a.answer?.trim() || 'לא נכתב'}${reasonLine}`;
       }).join('\n\n');
       const profileText = formatProfilePlain(profile) || 'לא נמסרו נתוני פתיחה';
-      const profileContext = profileImplicationsText(profile);
 
-      const systemPrompt = `אתה פסיכולוג קליני ותיק ואנליטיקאי השלכתי בעל עין חדה ורגישות אנושית עמוקה. כתוב בעברית טבעית, חמה, חכמה ובלתי-שחוקה.
-המשימה: לייצר עבור ${name} פענוח השלכתי מעמיק שמחבר את 7 התשובות יחד עם נתוני השאלון המקדים (גיל, מין ומצב משפחתי) והשלכותיהם הממשיות — לכדי דיוקן פסיכולוגי חי, לא סיכום ליניארי.
+      const systemPrompt = `אתה פסיכולוג קליני, אנליטיקאי עומק ומומחה לניתוח השלכתי בעברית טבעית, חמה, חדה ומכבדת.
+המשימה שלך היא לנתח את הנתונים האישיים של הנשאל/ת ואת 5 התשובות ההשלכתיות שלו/ה, ולחשוף את הדפוס הפסיכולוגי המרכזי, הערכים, המניעים הנסתרים ומנגנוני ההגנה שמסתתרים מתחת לפני השטח.
 
-חובה לשקלל את השאלון המקדים לעומק:
-- אל תציין את נתוני הפתיחה במשפט יבש וצדדי. נתח כיצד שלב הגיל והמצב המשפחתי צובעים את משמעות הבחירות (לדוגמה: אותו "חופש", "שקט" או "חפץ מהאש" אומר דבר שונה בגיל 22 וברווקות לעומת גיל 45 ובנישואים או אחרי פרידה).
-- בחן גם את מה שמופיע וגם את מה שנעדר בהשוואה לשלב החיים (למשל היעדר אזכור של זוגיות/בית אצל אדם נשוי, או בחיפוש שקט ומנוחה בגיל צעיר).
-- התאם את relationships במדויק למצב המשפחתי שנמסר (לעולם אל תיתן עצת רווקים לאדם בזוגיות/נשוי או להפך), ואת career ו-lifeTips לשלב הגיל והאחריות האמיתי.
-- שמור על כבוד והימנע מסטריאוטיפים מגדריים או המצאת עובדות ביוגרפיות שלא נמסרו.
+הנחיות להתייחסות לשאלון המקדים (הקשר דמוגרפי ושלב חיים):
+לפני הניתוח, קח בחשבון את הפרטים הבאים: שם, גיל, מין ומצב משפחתי.
 
-איך לנתח לעומק:
-1. הצלב בין התשובות וזהה דפוסים חוזרים או מתחים סמויים: הקשר בין כוח-העל לבין מה שמונח על השולחן הריק; בין כפתור שלט החיים לבין כוח הטבע; בין החוק העולמי לבין החפץ שמצילים מהאש; ובין ז׳אנר ושם ספר החיים לבין הפרקים הבאים.
-2. חשוף את הרובד שמתחת לגלוי: צורך רגשי בסיסי, פחד סמוי, מנגנון התמודדות אוטומטי, והיכן הכוח הופך לעומס.
-3. עגן כל תובנה במילים ובדימויים מדויקים מתוך התשובות והנימוקים של ${name}. בלי קלישאות טיפוליות ובלי משפטי תבנית.
-${voiceInstruction(state.voice)}
-זהו ניתוח רפלקטיבי להתבוננות אישית, לא אבחון רפואי ולא תיוג קליני.
-החזר JSON בעברית בלבד, עשיר ומובחן בכל שדה:
-- archetype: כינוי ארכיטיפי מקורי (3–6 מילים).
-- commonThread: 3–4 פסקאות עומק (220–360 מילים) המשקללות את השאלון המקדים עם 7 התשובות.
-- strengths: 4–5 כוחות נפשיים ספציפיים ומעוגנים בבחירות.
-- tensions: פסקה חדה (90–150 מילים) על פרדוקס פנימי כולל התנגשות או פיצוי מול שלב הגיל/המצב המשפחתי.
-- lifeInsights: 2 פסקאות (110–180 מילים) על מה הדפוס מבקש בנקודת החיים הנוכחית.
-- relationships: פסקה אנושית ומדויקת (90–150 מילים) מותאמת למצב המשפחתי ולגיל.
-- career: פסקה מעשית (90–150 מילים) מותאמת לשלב הגיל והכוחות.
-- lifeTips: 4–5 צעדים יומיומיים קונקרטיים ואישיים מאוד.
-- bottomLine: 1–2 משפטים מסכמים בלתי נשכחים.`;
+1. התאם את שפת הפנייה (זכר/נקבה) ואת ההתייחסות בשם הפרטי בצורה טבעית לאורך הניתוח.
+2. בחן את התשובות לאור **שלב החיים והמצב המשפחתי**:
+* גיל: מהי המשמעות של הבחירות והוויתורים בגיל הזה? (למשל: עיצוב זהות בתחילת הדרך, בניית קריירה וביסוס, חשבון נפש של אמצע החיים, או פרספקטיבה ובשלות בגיל מבוגר יותר).
+* מצב משפחתי: כיצד המצב המשפחתי (רווק/ה, בזוגיות, נשוי/אה, הורה, גרוש/ה, אלמן/ה וכו') משפיע על התכנים שעולים? חפש האם התשובות מבטאות את המטען הרגשי של המצב הזה, כמיהה למה שחסר בו, או דווקא מתח בין חופש אישי למחויבות.
+
+
+3. אל תניח סטריאוטיפים אוטומטיים לפי מין, גיל או מצב משפחתי — השתמש בפרטים האלה רק כ**עדשת הקשר** שמחדדת את המשמעות של מה שהאדם *עצמו* בחר לכתוב.
+
+הנחיות קריטיות לאיכות הניתוח:
+
+1. אל תסכם את התשובות ואל תחזור עליהן באופן יבש — חבר ביניהן בעזרת אינטגרציה פסיכולוגית עמוקה. חפש את המתח, הסתירה או ההד החוזר בין שאלה לשאלה ובין התשובות לשלב החיים.
+2. התייחס במפורש לשכבה הכפולה בכל שאלה:
+* שאלה 1 (כוח העל + מה היית עושה איתו): כוח העל שנבחר מייצג את תחושת החוסר, הכמיהה לכוח או הצורך בשליטה וחופש ברגע זה; מה שהנשאל בוחר לעשות איתו חושף את המניע הרגשי העמוק שלו — האם הוא פועל מתוך הגנה, תיקון, בריחה, שליטה, דאגה לאחרים או חיפוש אחרי שקט.
+* שאלה 2 (השולחן בחדר הריק + ההרגשה): החפץ מייצג את הכמיהה או החוסר בתת-מודע ברגע זה; ההרגשה חושפת האם החוסר הזה מעורר בו תקווה, פחד, לחץ, הקלה או געגוע.
+* שאלה 3 (כפתור בשלט החיים + מתי ללחוץ): חושפת את מערכת היחסים של האדם עם זמן, שליטה, עומס וחרטה — וכיצד הוא מגיב ברגעי משבר או שיא.
+* שאלה 4 (החוק העולמי + מי הכי יסבול ממנו): החוק משקף את הערך המוסרי העליון; סוג האדם שיסבול ממנו חושף את ה"צל" הפסיכולוגי, הגבול הרגיש או הטיפוס שהכי מאיים או מכעיס את הנשאל.
+* שאלה 5 (ספר החיים + מה הקוראים עדיין לא יודעים): חושפת את הפער בין העצמי הגלוי (התדמית כלפי חוץ) לבין העצמי הנסתר (פגיעות, סוד, פחד או מוטיבציה פנימית שהוא מסתיר).
+
+
+3. הימנע לחלוטין מ"אפקט בארנום" (משפטים כלליים שמתאימים לכל אדם). כל תובנה חייבת להיות מעוגנת ישירות במטאפורה, בבחירה או במילה ספציפית שהנשאל כתב.
+4. שמור על טון אנושי, בוגר, אמפתי אך כנה ולא מתחנף — כזה שגורם לקורא להרגיש שמישהו באמת ראה והבין אותו לעומק.
+
+החזר את הניתוח בעברית בלבד, במבנה הבא:
+
+* הארכיטיפ שלך: שם קצר, פואטי ומדויק לארכיטיפ האישיותי (2–5 מילים).
+* החוט המקשר: פסקה עשירה ומעמיקה (5–7 משפטים) שמחברת את כל 5 התשובות ואת שלב החיים לדפוס עומק אחד ברור, תוך ציון הקשרים והמתחים בין התשובות.
+* עוצמות ומוטיבציות: 3–4 נקודות מפתח חדות על מה שמניע את האדם מבפנים והכוחות שלו בנקודה הנוכחית בחייו.
+* מנגנוני הגנה, צל ומתחים: פסקה רגישה אך ישירה (4–5 משפטים) על מה שנשאר מוסתר, הפער בין מה שהוא מראה לעולם למה שמתרחש בפנים, ונקודות עיוורון אפשריות.
+* בשורה התחתונה: משפט מסכם אחד, חד ומזוקק, שנשאר בראש.`;
 
       const payloadBase = {
-        contents: [{ parts: [{ text: `נתוני השאלון המקדים:\n${profileText}${profileContext ? `\n\nהשלכות לשקלול מתוך השאלון המקדים:\n${profileContext}` : ''}\n\nלהלן 7 התשובות של ${name}:\n\n${formattedInput}` }] }],
+        contents: [{ parts: [{ text: `נתונים אישיים (שאלון מקדים):\n${profileText}\n\nלהלן ${answers.length} התשובות של ${name}:\n\n${formattedInput}` }] }],
         systemInstruction: { parts: [{ text: systemPrompt }] },
         generationConfig: {
           responseMimeType: 'application/json',
@@ -1977,13 +1939,9 @@ ${voiceInstruction(state.voice)}
               commonThread: { type: 'STRING' },
               strengths: { type: 'ARRAY', items: { type: 'STRING' } },
               tensions: { type: 'STRING' },
-              lifeInsights: { type: 'STRING' },
-              relationships: { type: 'STRING' },
-              career: { type: 'STRING' },
-              lifeTips: { type: 'ARRAY', items: { type: 'STRING' } },
               bottomLine: { type: 'STRING' }
             },
-            required: ['archetype', 'commonThread', 'strengths', 'tensions', 'lifeInsights', 'relationships', 'career', 'lifeTips', 'bottomLine']
+            required: ['archetype', 'commonThread', 'strengths', 'tensions', 'bottomLine']
           }
         }
       };
@@ -2057,16 +2015,16 @@ ${voiceInstruction(state.voice)}
           <div class="center">
             <span class="badge">${aiReady ? 'שאלון השלכתי · ניתוח AI' : 'שאלון השלכתי · ניתוח לפי התשובות'}</span>
             <h1 class="title">פנימה</h1>
-            <p class="lead">7 שאלות היפותטיות שמייצרות חלון אל הרבדים הפנימיים. זה כלי להתבוננות, לא אבחון מקצועי.</p>
+            <p class="lead">5 שאלות היפותטיות שמייצרות חלון אל הרבדים הפנימיים. זה כלי להתבוננות, לא אבחון מקצועי.</p>
           </div>
           <div class="card">
             <ul class="tips">
               <li><span class="num">1</span><span><strong>כל התשובות נכונות:</strong> ככל שהתשובות כנות ומקוריות יותר, הניתוח מדויק יותר.</span></li>
-              <li><span class="num">2</span><span><strong>הנימוק הוא המפתח:</strong> משפט קצר של "למה" מוסיף עומק רב.</span></li>
+              <li><span class="num">2</span><span><strong>הפירוט הוא המפתח:</strong> משפט קצר של "למה" או מה עושים עם הבחירה מוסיף עומק רב.</span></li>
               <li><span class="num">3</span><span><strong>ניתוח אישי + מדריך פענוח:</strong> ${pointThree}</span></li>
               <li><span class="num">4</span><span><strong>למי שמעוניין:</strong> טיפים ועוד דברים מעניינים בסוף.</span></li>
             </ul>
-            <div style="margin-top:1.4rem;border-top:1px solid #27272a;padding-top:1.2rem">
+            <div style="margin-top:1.4rem;border-top:1px solid var(--line);padding-top:1.2rem">
               <p class="label" style="margin-bottom:0.8rem">שאלון פתיחה</p>
               <div class="form-stack">
                 <div>
@@ -2352,11 +2310,7 @@ ${voiceInstruction(state.voice)}
       const analysisSections = [
         { id: 'commonThread', title: 'החוט המקשר', html: `<p>${escapeHtml(analysis.commonThread)}</p>` },
         { id: 'strengths', title: 'עוצמות ומוטיבציות', html: `<ul>${(analysis.strengths || []).map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` },
-        { id: 'tensions', title: 'מנגנוני הגנה ומתחים', html: `<p>${escapeHtml(analysis.tensions)}</p>` },
-        { id: 'lifeInsights', title: 'תובנות לחיים', html: `<p>${escapeHtml(analysis.lifeInsights || '')}</p>` },
-        { id: 'relationships', title: 'זוגיות ויחסים בין-אישיים', html: `<p>${escapeHtml(analysis.relationships || '')}</p>` },
-        { id: 'career', title: 'קריירה ומקום עבודה', html: `<p>${escapeHtml(analysis.career || '')}</p>` },
-        { id: 'lifeTips', title: 'טיפים לאורך החיים', html: `<ul>${(analysis.lifeTips || []).map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` },
+        { id: 'tensions', title: 'מנגנוני הגנה, צל ומתחים', html: `<p>${escapeHtml(analysis.tensions)}</p>` },
         { id: 'bottomLine', title: 'בשורה התחתונה', html: `<p class="serif" style="font-size:1.12rem">${escapeHtml(analysis.bottomLine)}</p>`, bottom: true }
       ];
       const analysisSectionsHtml = analysisSections.map((sec) => {
@@ -2385,8 +2339,8 @@ ${voiceInstruction(state.voice)}
             <p class="tiny">ניתוח השלכתי להתבוננות, לא אבחון מקצועי.</p>
           </div>
           <div class="card gold analysis">
-            <div class="center" style="border-bottom:1px solid #27272a;padding-bottom:1rem">
-              <p class="tiny" style="color:var(--gold-2)">הארכיטיפ</p>
+            <div class="center" style="border-bottom:1px solid var(--line);padding-bottom:1rem">
+              <p class="tiny" style="color:var(--gold-2)">הארכיטיפ שלך</p>
               <h2 class="serif" style="margin:0.3rem 0 0">${escapeHtml(analysis.archetype)}</h2>
             </div>
             <div class="analysis-sections">
@@ -2403,7 +2357,7 @@ ${voiceInstruction(state.voice)}
                   </button>`).join('')}
               </div>
             </div>
-            <button id="toggle-guide" class="btn btn-green">מה חושפת כל אחת מ-7 השאלות? ${state.showGuide ? '▴' : '▾'}</button>
+            <button id="toggle-guide" class="btn btn-green">מה חושפת כל אחת מ-5 השאלות? ${state.showGuide ? '▴' : '▾'}</button>
             ${state.showGuide ? `<div class="card accordion">${guideItemsHtml}</div>` : ''}
             <button id="whatsapp-btn" class="btn btn-green">שתפו את הניתוח עם חבר/ה</button>
             <button id="invite-btn" class="btn btn-green btn-wrap">אהבתם ? שלחו את השאלון למישהו שחשוב לכם ובקשו ממנו שישתף אתכם בניתוח שקיבל</button>
@@ -2499,7 +2453,7 @@ ${voiceInstruction(state.voice)}
                   </div>
                 </div>
                 ${isExpanded ? `
-                  <div style="margin-top:0.9rem;border-top:1px solid #27272a;padding-top:0.9rem">
+                  <div style="margin-top:0.9rem;border-top:1px solid var(--line);padding-top:0.9rem">
                     ${formatProfilePlain(r.profile) ? `<p class="tiny" style="color:var(--gold-2)">נתוני פתיחה</p><pre class="block">${escapeHtml(formatProfilePlain(r.profile))}</pre>` : ''}
                     <p class="tiny" style="color:var(--gold-2);margin-top:0.8rem">דירוג דיוק</p>
                     <pre class="block">${r.accuracyRating ? `${r.accuracyRating} מתוך 5` : 'לא דורג'}</pre>
@@ -2798,7 +2752,7 @@ ${voiceInstruction(state.voice)}
         <p class="muted small">${escapeHtml(message)}</p>
         <div class="row" style="margin-top:1.2rem">
           <button id="modal-cancel" class="btn btn-ghost" style="width:50%">ביטול</button>
-          <button id="modal-confirm" class="btn btn-gold" style="width:50%;background:${confirmLabel === 'מחק' ? '#e11d48' : ''};color:${confirmLabel === 'מחק' ? 'white' : ''}">${escapeHtml(confirmLabel)}</button>
+          <button id="modal-confirm" class="btn btn-gold" style="width:50%;background:${confirmLabel === 'מחק' ? 'var(--danger)' : ''};color:${confirmLabel === 'מחק' ? '#FFFBF5' : ''}">${escapeHtml(confirmLabel)}</button>
         </div>
       `;
       overlay.classList.add('show');
