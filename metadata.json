@@ -1,4 +1,5 @@
 {
   "name": "פנימה",
-  "description": "שאלון השלכתי בעברית עם ניתוח Gemini"
+  "description": "שאלון השלכתי בעברית עם ניתוח Gemini",
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

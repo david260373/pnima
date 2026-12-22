@@ -1075,6 +1075,9 @@
 
     function analysisSourceLine(analysis) {
       if (analysis?.source === 'ai') return analysis.model ? `נוצר בעזרת ${analysis.model} מתוך התשובות` : 'נוצר בעזרת AI מתוך התשובות';
+      if (analysis?.fallbackReason === 'api-key-invalid') return 'נבנה מהתשובות במכשיר — מפתח ה-API של Gemini אינו תקין';
+      if (analysis?.fallbackReason === 'api-key-missing') return 'נבנה מהתשובות במכשיר — לא הוגדר מפתח API תקין ל-Gemini';
+      if (analysis?.fallbackReason === 'quota-exceeded') return 'נבנה מהתשובות במכשיר — מכסת ה-API של Gemini מוצתה';
       if (analysis?.fallbackReason === 'ai-failed') return 'נבנה מהתשובות במכשיר, כי החיבור ל-AI לא הצליח';
       return 'נבנה מהתשובות במכשיר';
     }
@@ -1613,6 +1616,8 @@
         profileText: formatProfilePlain(profile) || 'לא נמסרו נתוני פתיחה',
         voice: state.voice
       };
+      let serverErrorReason = '';
+      let serverHandled = false;
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 90000);
@@ -1629,39 +1634,54 @@
             state.serverAiReady = true;
             return normalizeAnalysis({ ...data, source: 'ai', model: data.model || 'Gemini' }, local);
           }
-        }
-      } catch {}
-
-      try {
-        const jobId = (crypto.randomUUID && crypto.randomUUID()) || ('job_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10));
-        const startRes = await fetch('/.netlify/functions/analyze', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            jobId,
-            ...analysisPayload
-          })
-        });
-        if (startRes.ok) {
-          const started = await startRes.json();
-          const id = started?.jobId || jobId;
-          const deadline = Date.now() + 120000;
-          while (Date.now() < deadline) {
-            await new Promise((resolve) => setTimeout(resolve, 1500));
-            const pollRes = await fetch('/.netlify/functions/analyze?job=' + encodeURIComponent(id));
-            if (!pollRes.ok) continue;
-            const data = await pollRes.json();
-            if (data?.status === 'done' && data.analysis?.archetype) {
-              state.serverAiReady = true;
-              return normalizeAnalysis({ ...data.analysis, source: 'ai', model: data.analysis.model || 'AI' }, local);
+        } else if (studioRes.status !== 404) {
+          const errData = await studioRes.json().catch(() => null);
+          if (errData?.error) {
+            serverHandled = true;
+            serverErrorReason = errData.error;
+            if (errData.error === 'api-key-missing' || errData.error === 'api-key-invalid') {
+              state.serverAiReady = false;
             }
-            if (data?.status === 'failed') break;
           }
         }
       } catch {}
 
+      if (!serverHandled) {
+        try {
+          const jobId = (crypto.randomUUID && crypto.randomUUID()) || ('job_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10));
+          const startRes = await fetch('/.netlify/functions/analyze', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              jobId,
+              ...analysisPayload
+            })
+          });
+          if (startRes.ok) {
+            const started = await startRes.json();
+            const id = started?.jobId || jobId;
+            const deadline = Date.now() + 120000;
+            while (Date.now() < deadline) {
+              await new Promise((resolve) => setTimeout(resolve, 1500));
+              const pollRes = await fetch('/.netlify/functions/analyze?job=' + encodeURIComponent(id));
+              if (!pollRes.ok) continue;
+              const data = await pollRes.json();
+              if (data?.status === 'done' && data.analysis?.archetype) {
+                state.serverAiReady = true;
+                return normalizeAnalysis({ ...data.analysis, source: 'ai', model: data.analysis.model || 'AI' }, local);
+              }
+              if (data?.status === 'failed') break;
+            }
+          }
+        } catch {}
+      }
+
       const key = getApiKey();
-      if (!key) return local;
+      if (!key) {
+        return serverErrorReason
+          ? normalizeAnalysis({ ...local, source: 'local', fallbackReason: serverErrorReason }, local)
+          : local;
+      }
 
       const formattedInput = answers.map((a, i) => {
         const reasonLine = a.reason?.trim() ? `\nנימוק/המשך: ${a.reason.trim()}` : '';

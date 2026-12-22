@@ -8,11 +8,32 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8080);
 const MODELS = [
   { id: 'gemini-helium', label: 'Gemini Helium' },
-  { id: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash' },
-  { id: 'gemini-flash-latest', label: 'Gemini Flash' },
-  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite' },
-  { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' }
+  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite' }
 ];
+
+const ANALYSIS_SCHEMA = {
+  type: 'object',
+  properties: {
+    archetype: { type: 'string' },
+    commonThread: { type: 'string' },
+    strengths: { type: 'array', items: { type: 'string' } },
+    tensions: { type: 'string' },
+    lifeInsights: { type: 'string' },
+    relationships: { type: 'string' },
+    career: { type: 'string' },
+    lifeTips: { type: 'array', items: { type: 'string' } },
+    bottomLine: { type: 'string' }
+  },
+  required: ['archetype', 'commonThread', 'strengths', 'tensions', 'lifeInsights', 'relationships', 'career', 'lifeTips', 'bottomLine']
+};
+
+const PLACEHOLDER_KEYS = new Set([
+  'MY_GEMINI_API_KEY',
+  'YOUR_GEMINI_API_KEY',
+  'YOUR_API_KEY',
+  'GEMINI_API_KEY',
+  'PLACEHOLDER'
+]);
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -27,7 +48,28 @@ const MIME = {
 };
 
 function geminiKey() {
-  return String(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
+  const raw = String(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '')
+    .trim()
+    .replace(/^['"]|['"]$/g, '')
+    .trim();
+  if (!raw || PLACEHOLDER_KEYS.has(raw.toUpperCase())) return '';
+  return raw;
+}
+
+function isKeyError(err) {
+  const status = err?.status ?? err?.code;
+  const msg = String(err?.message || err || '');
+  return (
+    status === 401 ||
+    status === 403 ||
+    /API_KEY_INVALID|API key not valid|PERMISSION_DENIED|UNAUTHENTICATED|invalid api key/i.test(msg)
+  );
+}
+
+function isQuotaError(err) {
+  const status = err?.status ?? err?.code;
+  const msg = String(err?.message || err || '');
+  return status === 429 || /RESOURCE_EXHAUSTED|quota exceeded|rate limit/i.test(msg);
 }
 
 function send(res, status, body, type = 'application/json; charset=utf-8') {
@@ -88,7 +130,15 @@ async function readJson(req) {
 
 async function runGeminiAnalysis(body) {
   const key = geminiKey();
-  if (!key) return { status: 503, body: { error: 'ai-unavailable' } };
+  if (!key) {
+    return {
+      status: 503,
+      body: {
+        error: 'api-key-missing',
+        message: 'Gemini API key is not configured. Please add a valid GEMINI_API_KEY in Settings > Secrets.'
+      }
+    };
+  }
 
   const name = cleanText(body?.name).slice(0, 60);
   const answers = Array.isArray(body?.answers) ? body.answers.slice(0, 7) : [];
@@ -118,32 +168,60 @@ ${voiceInstruction(body?.voice)}
 החזר JSON בעברית בלבד עם השדות archetype, commonThread, strengths, tensions, lifeInsights, relationships, career, lifeTips, bottomLine.`;
   const userText = `נתוני פתיחה:\n${profileText}\n\nלהלן התשובות של ${name}:\n\n${formattedInput}`;
 
-  const ai = new GoogleGenAI({ apiKey: key });
+  const ai = new GoogleGenAI({
+    apiKey: key,
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
+  });
+
+  let lastMessage = '';
   for (const model of MODELS) {
     try {
-      const result = await ai.models.generateContent({
+      const interaction = await ai.interactions.create({
         model: model.id,
-        contents: userText,
-        config: {
-          systemInstruction: systemPrompt,
-          responseMimeType: 'application/json',
-          maxOutputTokens: 8192
+        input: userText,
+        system_instruction: systemPrompt,
+        store: false,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: ANALYSIS_SCHEMA
         }
       });
-      const analysis = normalize(parseModelJson(result?.text), model.label);
+      const text = interaction.output_text?.trim();
+      const analysis = normalize(parseModelJson(text), model.label);
       if (analysis) return { status: 200, body: analysis };
     } catch (err) {
-      console.log('analyze-fail', model.id, String(err && err.message ? err.message : err).slice(0, 180));
+      const msg = String(err && err.message ? err.message : err).slice(0, 180);
+      lastMessage = msg;
+      console.log('analyze-fail', model.id, msg);
+      if (isKeyError(err)) {
+        return {
+          status: 400,
+          body: {
+            error: 'api-key-invalid',
+            message: 'Gemini API key is not valid. Please check GEMINI_API_KEY in Settings > Secrets.'
+          }
+        };
+      }
+      if (isQuotaError(err)) {
+        return {
+          status: 429,
+          body: {
+            error: 'quota-exceeded',
+            message: 'Gemini API quota exceeded. Please try again later or check your API key tier in Settings > Secrets.'
+          }
+        };
+      }
     }
   }
-  return { status: 502, body: { error: 'ai-failed' } };
+  return { status: 502, body: { error: 'ai-failed', message: lastMessage || 'Analysis failed.' } };
 }
 
 function safeFile(urlPath) {
   const decoded = decodeURIComponent((urlPath || '/').split('?')[0]);
   const relative = decoded === '/' ? 'index.html' : decoded.replace(/^\/+/, '');
   const resolved = path.resolve(ROOT, relative);
-  if (!resolved.startsWith(ROOT)) return null;
+  if (resolved !== ROOT && !resolved.startsWith(ROOT + path.sep)) return null;
   return resolved;
 }
 
@@ -152,7 +230,8 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
 
     if (url.pathname === '/api/analyze' && req.method === 'GET') {
-      return send(res, 200, { ready: !!geminiKey() });
+      const ready = !!geminiKey();
+      return send(res, 200, ready ? { ready: true } : { ready: false, reason: 'api-key-missing' });
     }
 
     if (url.pathname === '/api/analyze' && req.method === 'POST') {
@@ -166,12 +245,23 @@ const server = http.createServer(async (req, res) => {
       return send(res, result.status, result.body);
     }
 
+    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/.netlify/')) {
+      return send(res, 404, { error: 'not-found' });
+    }
+
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       return send(res, 405, { error: 'method' });
     }
 
     const filePath = safeFile(url.pathname);
     if (!filePath || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+      if (url.pathname === '/config.js') {
+        return send(res, 200, '// optional local config\n', MIME['.js']);
+      }
+      const ext = path.extname(url.pathname).toLowerCase();
+      if (ext && ext !== '.html') {
+        return send(res, 404, 'Not found', 'text/plain; charset=utf-8');
+      }
       const fallback = path.join(ROOT, 'index.html');
       return send(res, 200, fs.readFileSync(fallback), MIME['.html']);
     }
