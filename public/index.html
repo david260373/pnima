@@ -250,6 +250,65 @@
 
     .analysis h3 { color: var(--gold-2); font-size: 0.9rem; margin: 0 0 0.4rem; font-family: Heebo, sans-serif; }
     .analysis p, .analysis li { line-height: 1.75; }
+    .analysis-sections { display: grid; gap: 0.55rem; margin-top: 1.1rem; }
+    .analysis-acc {
+      border: 1px solid #27272a;
+      background: rgba(9, 9, 11, 0.45);
+      border-radius: 1rem;
+      overflow: hidden;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .analysis-acc.open {
+      border-color: rgba(212, 175, 90, 0.38);
+      background: rgba(212, 175, 90, 0.04);
+    }
+    .analysis-acc.bottom-acc {
+      border-color: rgba(212, 175, 90, 0.25);
+      background: rgba(212, 175, 90, 0.05);
+    }
+    .analysis-acc.bottom-acc.open {
+      border-color: rgba(212, 175, 90, 0.5);
+      background: rgba(212, 175, 90, 0.08);
+    }
+    .analysis-toggle {
+      width: 100%;
+      background: none;
+      border: 0;
+      color: var(--gold-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.95rem 1rem;
+      cursor: pointer;
+      text-align: right;
+      font-family: Heebo, sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+    .analysis-toggle:hover { background: rgba(212, 175, 90, 0.06); }
+    .analysis-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+    .analysis-chev {
+      display: inline-block;
+      font-size: 0.9rem;
+      color: var(--gold-2);
+      transition: transform 0.22s ease;
+      flex-shrink: 0;
+    }
+    .analysis-acc.open .analysis-chev { transform: rotate(180deg); }
+    .analysis-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.25s ease;
+    }
+    .analysis-acc.open .analysis-panel { grid-template-rows: 1fr; }
+    .analysis-panel-inner { overflow: hidden; }
+    .analysis-content {
+      padding: 0 1rem 1rem;
+      color: #e4e4e7;
+    }
+    .analysis-content p { margin: 0; white-space: pre-line; }
+    .analysis-content ul { margin: 0; padding-right: 1.2rem; display: grid; gap: 0.45rem; }
     .bottom {
       border: 1px solid rgba(212, 175, 90, 0.2);
       background: rgba(212, 175, 90, 0.05);
@@ -461,11 +520,11 @@
         id: 6,
         hasSecondary: true,
         guideTitle: 'שאלה 6: ספר החיים',
-        guideDesc: 'מאירה את הנרטיב הפנימי שהאדם מספר לעצמו על סיפור חייו (דרמה, קומדיה, מסע, מתח), את מיקומו הנוכחי בציר ההתפתחות ואת הציפיות והתקוות שלו מהעתיד.',
+        guideDesc: 'מאירה את הנרטיב הפנימי שהאדם מספר לעצמו על סיפור חייו (דרמה, קומדיה, מסע, מתח), את הכותרת שמתמצתת את חייו עד היום, ואת הציפיות והתקוות שלו מהעתיד.',
         question: {
-          m: 'אם היו כותבים ספר על החיים שלך עד היום, באיזה ז\'אנר הוא היה כתוב, ואיך היה נקרא הפרק שאתה נמצא בו עכשיו?',
-          f: 'אם היו כותבים ספר על החיים שלך עד היום, באיזה ז\'אנר הוא היה כתוב, ואיך היה נקרא הפרק שאת נמצאת בו עכשיו?',
-          n: 'אם היו כותבים ספר על החיים עד היום, באיזה ז\'אנר הוא היה כתוב, ואיך היה נקרא הפרק הנוכחי?'
+          m: 'אם היו כותבים ספר על החיים שלך עד היום, מאיזה ז\'אנר הוא היה ואיך היו קוראים לו?',
+          f: 'אם היו כותבים ספר על החיים שלך עד היום, מאיזה ז\'אנר הוא היה ואיך היו קוראים לו?',
+          n: 'אם היו כותבים ספר על החיים עד היום, מאיזה ז\'אנר הוא היה ואיך היו קוראים לו?'
         },
         secondary: {
           m: 'איך היו נקראים הפרקים הבאים?',
@@ -514,6 +573,7 @@
       records: [],
       openGuideIndex: null,
       showGuide: false,
+      openAnalysisSections: {},
       expandedArchiveId: null,
       isFirebaseReady: false,
       firebaseConfigured: false,
@@ -1509,21 +1569,57 @@
       return 'הגיל שנמסר מציב את התשובות בשלב של ניסיון מצטבר, המשכיות ומשמעות.';
     }
 
+    function profileImplicationsText(profile) {
+      const p = normalizeProfile(profile);
+      const age = parsedAge(p);
+      const bits = [];
+      if (age !== null) {
+        if (age < 25) bits.push(`שלב התפתחותי (גיל ${age}): גיבוש זהות, עצמאות, מציאת כיוון ראשוני ובניית גבולות מול ציפיות סביבה.`);
+        else if (age < 35) bits.push(`שלב התפתחותי (גיל ${age}): בנייה וביסוס — בחירות גדולות בקריירה, קשרים והגשמה עצמית מול חשש מוויתור על אפשרויות.`);
+        else if (age < 45) bits.push(`שלב התפתחותי (גיל ${age}): נשיאת עומס ואחריות במקביל לבחינה מחדש של הקצב, הזהות והמחיר של מה שכבר נבנה.`);
+        else if (age < 60) bits.push(`שלב התפתחותי (גיל ${age}): אינטגרציה, חדות סביב מה שבאמת חשוב, שינוי משמעותי במידת הצורך ודגש על דיוק ולא על הוכחה.`);
+        else bits.push(`שלב התפתחותי (גיל ${age}): פרספקטיבה מצטברת, סיכום משמעות, המשכיות, שייכות ודאגה למה שנשאר אחרי.`);
+      }
+      if (p.maritalStatus === 'single') {
+        bits.push('משמעות המצב המשפחתי (רווק/ה): בחן כיצד התשובות משקפות צורך בעצמאות מול כמהה לקרבה, חופש בחירה מול זהירות מלהיפגע.');
+      } else if (p.maritalStatus === 'relationship') {
+        bits.push('משמעות המצב המשפחתי (בזוגיות): בחן כיצד התשובות מבטאות איזון בין ה״אני״ לבין ה״אנחנו״, פתיחות, אמון ובניית עתיד משותף.');
+      } else if (p.maritalStatus === 'married') {
+        bits.push('משמעות המצב המשפחתי (נשוי/ה): בחן כיצד הבחירות מאירות צורך בנשימה/עצמיות בתוך מסגרת מחייבת, אחריות לבית ודיאלוג מתמשך על צרכים.');
+      } else if (p.maritalStatus === 'divorced') {
+        bits.push('משמעות המצב המשפחתי (גרוש/ה): בחן כיצד התשובות נוגעות בעיבוד עבר, החזרת שליטה וגבולות, ומה חייב להישמר בקשרים הבאים.');
+      } else if (p.maritalStatus === 'widowed') {
+        bits.push('משמעות המצב המשפחתי (אלמן/ה): בחן ברגישות ובכבוד נושאים של זיכרון, עוגן, געגוע, המשכיות וזכות לשוב ולפתוח דף חיים.');
+      } else if (p.maritalStatus === 'other') {
+        bits.push('משמעות המצב המשפחתי (אחר): הימנע מהנחות על מבנה החיים האישיים והתמקד בדפוסי שייכות, קרבה ואוטונומיה שעולים מהתשובות עצמן.');
+      }
+      if (p.gender === 'female') bits.push('הקשר מגדרי (אישה): הקשב במיוחד לאיזון בין טיפול/נשיאת אחריות לסביבה לבין זכות לבחור בעצמך — בלי סטריאוטיפים.');
+      else if (p.gender === 'male') bits.push('הקשר מגדרי (גבר): הקשב במיוחד לאיזון בין עוצמה/החזקה לבין פגיעות, בקשת עזרה וצורך במנוחה — בלי סטריאוטיפים.');
+      else if (p.gender === 'other') bits.push('הקשר מגדרי (אחר): כבד את ההגדרה האישית בלי הנחות מגדריות או סטריאוטיפים.');
+      return bits.join('\n');
+    }
+
     function profileInsight(profile, answers, themes) {
       const p = normalizeProfile(profile);
       if (!profileComplete(p)) return '';
       const age = parsedAge(p);
       const blob = (answers || []).map((a) => `${a.answer || ''} ${a.reason || ''}`).join(' ');
       const bits = [
-        `נתוני הפתיחה נלקחים בחשבון: גיל ${age}, ${genderLabel(p)}, ${maritalLabel(p)}.`,
+        `נתוני השאלון המקדים (גיל ${age}, ${genderLabel(p)}, ${maritalLabel(p)}) מעצבים את התמונה:`,
         ageStageLine(age)
       ];
-      if ((p.maritalStatus === 'married' || p.maritalStatus === 'relationship') && /משפחה|ילד|זוגי|בית|בן זוג|בת זוג|אישה|בעל/.test(blob)) {
-        bits.push('בתשובות עולה גם הקשר או הבית, וזה מתיישב עם המצב המשפחתי שנמסר.');
-      } else if (p.maritalStatus === 'single' && (themes || []).includes('חיבור')) {
-        bits.push('לצד המצב המשפחתי הנוכחי, בתשובות מופיע צורך בחיבור.');
-      } else if ((p.maritalStatus === 'divorced' || p.maritalStatus === 'widowed') && ((themes || []).includes('עבר') || (themes || []).includes('חיבור'))) {
-        bits.push('המצב המשפחתי שנמסר מוסיף הקשר לתשובות שנוגעות בעבר, בקשר או בהתחלה מחדש.');
+      if ((p.maritalStatus === 'married' || p.maritalStatus === 'relationship')) {
+        bits.push(/משפחה|ילד|זוגי|בית|בן זוג|בת זוג|אישה|בעל/.test(blob)
+          ? 'הנוכחות של בית, קשר או משפחה בתשובות משתקפת ישירות מתוך החיים בזוגיות.'
+          : 'כיוון שהחיים כעת בתוך מסגרת זוגית, מעניין לשים לב למה שלא הוזכר ישירות — ייתכן שיש צורך במרחב אישי או בשינוי קצב בתוך המסגרת.');
+      } else if (p.maritalStatus === 'single') {
+        bits.push((themes || []).includes('חיבור')
+          ? 'המצב המשפחתי (פנוי/ה) מחזק את הקריאה של הכמיהה לחיבור ולקרבה שעולה מהתשובות.'
+          : 'בסטטוס הנוכחי (פנוי/ה), הבחירות מדגישות את השאלה כמה מקום מקבלת העצמאות וכמה פתוחה הדלת לחיבור.');
+      } else if (p.maritalStatus === 'divorced' || p.maritalStatus === 'widowed') {
+        bits.push((themes || []).includes('עבר') || (themes || []).includes('חיבור')
+          ? 'הניסיון המשפחתי שנמסר מוסיף עומק ישיר לתשובות על זמן, זיכרון, עוגנים והתחלה מחדש.'
+          : 'אחרי שינוי משמעותי במצב המשפחתי, הבחירות משקפות מה חשוב להגן עליו כדי להרגיש יציבות וחופש.');
       }
       return bits.filter(Boolean).join(' ');
     }
@@ -1560,7 +1656,7 @@
       if (A[2].answer) sentences.push(`בשלט החיים נבחר «${q(A[2].answer, 60)}». ${timeInsight}`.trim());
       if (A[3].answer) sentences.push(`הדימוי «${q(A[3].answer)}» מתאר איך הכוח הפנימי מרגיש כשהוא לא צריך להוכיח את עצמו.`);
       if (A[4].answer) sentences.push(`החוק «${q(A[4].answer)}» הוא לא רק דעה על העולם. הוא מצביע על מה שכבר עייף או פצוע במפגש עם אנשים.`);
-      if (A[5].answer) sentences.push(`הסיפור מסופר כ«${q(A[5].answer, 90)}». כך נראה הפרק הנוכחי מבפנים: לא רק מה קורה, אלא איך הוא נחווה.`);
+      if (A[5].answer) sentences.push(`סיפור החיים מתואר כ«${q(A[5].answer, 90)}». כך נראה הנרטיב הפנימי מבפנים: לא רק מה קורה, אלא איזה ז'אנר ושם הוא מקבל.`);
       if (A[6].answer) sentences.push(`ברגע האש נלקח «${q(A[6].answer)}». כשאין זמן להסברים, זה מה שנחשב באמת.`);
       const profileLine = profileInsight(p, A, themes);
       if (profileLine) sentences.push(profileLine);
@@ -1578,7 +1674,7 @@
       if (!strengths.length) strengths.push('גם בתשובות קצרות יש עמדה: הבחירה במה לגעת, ובמה לא.');
 
       const tensions = [];
-      if (A[2].answer && A[5].answer) tensions.push(`יש פער בין «${q(A[2].answer, 42)}» לבין הפרק «${q(A[5].answer, 42)}». מצד אחד יש צורך לעצור או לשנות קצב, ומצד שני הסיפור עדיין נחווה כתנועה או כהפתעה.`);
+      if (A[2].answer && A[5].answer) tensions.push(`יש פער בין «${q(A[2].answer, 42)}» לבין ספר החיים «${q(A[5].answer, 42)}». מצד אחד יש צורך לעצור או לשנות קצב, ומצד שני הסיפור עדיין נחווה כתנועה או כהפתעה.`);
       if (quietNeed && adventure) tensions.push('המשיכה אל שקט ומנוחה חיה לצד סיפור של הרפתקה או הפתעה. שניהם אמיתיים, והם לא תמיד מבקשים את אותו יום.');
       if (A[0].answer && A[6].answer) tensions.push(`הכוח «${q(A[0].answer, 36)}» רחב, והחפץ «${q(A[6].answer, 36)}» קרוב לגוף. המתח הוא בין מה שרוצים להבין בעולם לבין מה שצריך כדי להרגיש מוגן.`);
       if (A[4].answer && A[1].answer) tensions.push(`החוק «${q(A[4].answer, 40)}» מביט אל כולם, והשולחן «${q(A[1].answer, 40)}» מביט פנימה. כשהמבט החוצה חזק, קל לדחות את מה שמונח בשקט אצלך.`);
@@ -1760,17 +1856,19 @@
 
     async function generateAIAnalysis(name, answers, profile) {
       const local = buildLocalAnalysis(name, answers, state.voice, profile);
+      const cleanProfile = normalizeProfile(profile);
       const analysisPayload = {
         name,
         answers,
-        profileText: formatProfilePlain(profile) || 'לא נמסרו נתוני פתיחה',
+        profile: cleanProfile,
+        profileText: formatProfilePlain(cleanProfile) || 'לא נמסרו נתוני פתיחה',
         voice: state.voice
       };
       let serverErrorReason = '';
       let serverHandled = false;
       try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 90000);
+        const timer = setTimeout(() => controller.abort(), 120000);
         const studioRes = await fetch('/api/analyze', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1838,24 +1936,36 @@
         return `שאלה ${i + 1}: ${a.question}\nתשובה: ${a.answer?.trim() || 'לא נכתב'}${reasonLine}`;
       }).join('\n\n');
       const profileText = formatProfilePlain(profile) || 'לא נמסרו נתוני פתיחה';
+      const profileContext = profileImplicationsText(profile);
 
-      const systemPrompt = `אתה פסיכולוג מעמיק ואנליטיקאי השלכתי. כתוב בעברית טבעית, חמה, חדה ומכבדת.
-המשימה: לנתח לעומק את 7 התשובות של ${name}, לא לסכם אותן.
-חבר בין התשובות לדפוס אחד: צורך מרכזי, פחד סמוי, דרך התמודדות, ומה זה אומר בחיי היומיום.
-קח בחשבון שם, גיל, מין ומצב משפחתי כהקשר בלבד. בלי סטריאוטיפים ובלי להמציא ביוגרפיה.
-עגן כל טענה בניסוח מתוך התשובות. אל תחזור על התשובות באופן יבש ואל תכתוב משפטי תבנית.
+      const systemPrompt = `אתה פסיכולוג קליני ותיק ואנליטיקאי השלכתי בעל עין חדה ורגישות אנושית עמוקה. כתוב בעברית טבעית, חמה, חכמה ובלתי-שחוקה.
+המשימה: לייצר עבור ${name} פענוח השלכתי מעמיק שמחבר את 7 התשובות יחד עם נתוני השאלון המקדים (גיל, מין ומצב משפחתי) והשלכותיהם הממשיות — לכדי דיוקן פסיכולוגי חי, לא סיכום ליניארי.
+
+חובה לשקלל את השאלון המקדים לעומק:
+- אל תציין את נתוני הפתיחה במשפט יבש וצדדי. נתח כיצד שלב הגיל והמצב המשפחתי צובעים את משמעות הבחירות (לדוגמה: אותו "חופש", "שקט" או "חפץ מהאש" אומר דבר שונה בגיל 22 וברווקות לעומת גיל 45 ובנישואים או אחרי פרידה).
+- בחן גם את מה שמופיע וגם את מה שנעדר בהשוואה לשלב החיים (למשל היעדר אזכור של זוגיות/בית אצל אדם נשוי, או בחיפוש שקט ומנוחה בגיל צעיר).
+- התאם את relationships במדויק למצב המשפחתי שנמסר (לעולם אל תיתן עצת רווקים לאדם בזוגיות/נשוי או להפך), ואת career ו-lifeTips לשלב הגיל והאחריות האמיתי.
+- שמור על כבוד והימנע מסטריאוטיפים מגדריים או המצאת עובדות ביוגרפיות שלא נמסרו.
+
+איך לנתח לעומק:
+1. הצלב בין התשובות וזהה דפוסים חוזרים או מתחים סמויים: הקשר בין כוח-העל לבין מה שמונח על השולחן הריק; בין כפתור שלט החיים לבין כוח הטבע; בין החוק העולמי לבין החפץ שמצילים מהאש; ובין ז׳אנר ושם ספר החיים לבין הפרקים הבאים.
+2. חשוף את הרובד שמתחת לגלוי: צורך רגשי בסיסי, פחד סמוי, מנגנון התמודדות אוטומטי, והיכן הכוח הופך לעומס.
+3. עגן כל תובנה במילים ובדימויים מדויקים מתוך התשובות והנימוקים של ${name}. בלי קלישאות טיפוליות ובלי משפטי תבנית.
 ${voiceInstruction(state.voice)}
-זה ניתוח רפלקטיבי להתבוננות, לא אבחון רפואי ולא תווית קלינית.
-חובה לכלול:
-- ניתוח עומק של החוט המקשר, לפחות שתי פסקאות.
-- תובנות לחיים: מה הדפוס מבקש בפועל.
-- הצעות לזוגיות וליחסים בין-אישיים, מותאמות למצב המשפחתי שנמסר.
-- הצעות לקריירה ולמקום העבודה, לפי הכוחות והרגישויות שעולים מהתשובות.
-- 4 עד 5 טיפים קונקרטיים לאורך החיים, שמתאימים לאדם הזה ולא עצות כלליות.
-החזר JSON בעברית בלבד.`;
+זהו ניתוח רפלקטיבי להתבוננות אישית, לא אבחון רפואי ולא תיוג קליני.
+החזר JSON בעברית בלבד, עשיר ומובחן בכל שדה:
+- archetype: כינוי ארכיטיפי מקורי (3–6 מילים).
+- commonThread: 3–4 פסקאות עומק (220–360 מילים) המשקללות את השאלון המקדים עם 7 התשובות.
+- strengths: 4–5 כוחות נפשיים ספציפיים ומעוגנים בבחירות.
+- tensions: פסקה חדה (90–150 מילים) על פרדוקס פנימי כולל התנגשות או פיצוי מול שלב הגיל/המצב המשפחתי.
+- lifeInsights: 2 פסקאות (110–180 מילים) על מה הדפוס מבקש בנקודת החיים הנוכחית.
+- relationships: פסקה אנושית ומדויקת (90–150 מילים) מותאמת למצב המשפחתי ולגיל.
+- career: פסקה מעשית (90–150 מילים) מותאמת לשלב הגיל והכוחות.
+- lifeTips: 4–5 צעדים יומיומיים קונקרטיים ואישיים מאוד.
+- bottomLine: 1–2 משפטים מסכמים בלתי נשכחים.`;
 
       const payloadBase = {
-        contents: [{ parts: [{ text: `נתוני פתיחה:\n${profileText}\n\nלהלן התשובות של ${name}:\n\n${formattedInput}` }] }],
+        contents: [{ parts: [{ text: `נתוני השאלון המקדים:\n${profileText}${profileContext ? `\n\nהשלכות לשקלול מתוך השאלון המקדים:\n${profileContext}` : ''}\n\nלהלן 7 התשובות של ${name}:\n\n${formattedInput}` }] }],
         systemInstruction: { parts: [{ text: systemPrompt }] },
         generationConfig: {
           responseMimeType: 'application/json',
@@ -2239,6 +2349,32 @@ ${voiceInstruction(state.voice)}
           </div>`;
       }).join('');
 
+      const analysisSections = [
+        { id: 'commonThread', title: 'החוט המקשר', html: `<p>${escapeHtml(analysis.commonThread)}</p>` },
+        { id: 'strengths', title: 'עוצמות ומוטיבציות', html: `<ul>${(analysis.strengths || []).map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` },
+        { id: 'tensions', title: 'מנגנוני הגנה ומתחים', html: `<p>${escapeHtml(analysis.tensions)}</p>` },
+        { id: 'lifeInsights', title: 'תובנות לחיים', html: `<p>${escapeHtml(analysis.lifeInsights || '')}</p>` },
+        { id: 'relationships', title: 'זוגיות ויחסים בין-אישיים', html: `<p>${escapeHtml(analysis.relationships || '')}</p>` },
+        { id: 'career', title: 'קריירה ומקום עבודה', html: `<p>${escapeHtml(analysis.career || '')}</p>` },
+        { id: 'lifeTips', title: 'טיפים לאורך החיים', html: `<ul>${(analysis.lifeTips || []).map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` },
+        { id: 'bottomLine', title: 'בשורה התחתונה', html: `<p class="serif" style="font-size:1.12rem">${escapeHtml(analysis.bottomLine)}</p>`, bottom: true }
+      ];
+      const analysisSectionsHtml = analysisSections.map((sec) => {
+        const isOpen = !!state.openAnalysisSections[sec.id];
+        return `
+          <div class="analysis-acc ${sec.bottom ? 'bottom-acc' : ''} ${isOpen ? 'open' : ''}" data-analysis-acc="${sec.id}">
+            <button type="button" class="analysis-toggle" data-analysis-toggle="${sec.id}" aria-expanded="${isOpen}" aria-controls="panel-${sec.id}">
+              <span>${escapeHtml(sec.title)}</span>
+              <span class="analysis-chev" aria-hidden="true">▾</span>
+            </button>
+            <div class="analysis-panel" id="panel-${sec.id}" role="region" aria-label="${escapeHtml(sec.title)}">
+              <div class="analysis-panel-inner">
+                <div class="analysis-content">${sec.html}</div>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+
       appEl.innerHTML = `
         <div class="screen-fade stack">
           <div class="center">
@@ -2253,25 +2389,8 @@ ${voiceInstruction(state.voice)}
               <p class="tiny" style="color:var(--gold-2)">הארכיטיפ</p>
               <h2 class="serif" style="margin:0.3rem 0 0">${escapeHtml(analysis.archetype)}</h2>
             </div>
-            <div style="margin-top:1.1rem">
-              <h3>החוט המקשר</h3>
-              <p>${escapeHtml(analysis.commonThread)}</p>
-              <h3>עוצמות ומוטיבציות</h3>
-              <ul>${(analysis.strengths || []).map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
-              <h3>מנגנוני הגנה ומתחים</h3>
-              <p>${escapeHtml(analysis.tensions)}</p>
-              <h3>תובנות לחיים</h3>
-              <p>${escapeHtml(analysis.lifeInsights || '')}</p>
-              <h3>זוגיות ויחסים בין-אישיים</h3>
-              <p>${escapeHtml(analysis.relationships || '')}</p>
-              <h3>קריירה ומקום עבודה</h3>
-              <p>${escapeHtml(analysis.career || '')}</p>
-              <h3>טיפים לאורך החיים</h3>
-              <ul>${(analysis.lifeTips || []).map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
-              <div class="bottom">
-                <p class="tiny" style="color:var(--gold-2);margin:0">בשורה התחתונה</p>
-                <p class="serif" style="margin:0.35rem 0 0;font-size:1.15rem">${escapeHtml(analysis.bottomLine)}</p>
-              </div>
+            <div class="analysis-sections">
+              ${analysisSectionsHtml}
             </div>
           </div>
           <div class="stack" style="padding:0;gap:0.7rem">
@@ -2293,6 +2412,22 @@ ${voiceInstruction(state.voice)}
           </div>
         </div>
       `;
+
+      document.querySelectorAll('[data-analysis-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-analysis-toggle');
+          const nextOpen = !state.openAnalysisSections[id];
+          state.openAnalysisSections[id] = nextOpen;
+          btn.setAttribute('aria-expanded', String(nextOpen));
+          const acc = btn.closest('[data-analysis-acc]');
+          if (acc) {
+            acc.classList.toggle('open', nextOpen);
+            if (nextOpen) {
+              setTimeout(() => acc.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 120);
+            }
+          }
+        });
+      });
 
       document.querySelectorAll('[data-rating]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -2334,6 +2469,7 @@ ${voiceInstruction(state.voice)}
           state.currentAnalysis = null;
           state.openGuideIndex = null;
           state.showGuide = false;
+          state.openAnalysisSections = {};
           state.currentRecordId = null;
           state.accuracyRating = null;
           state.screen = 'intro';
