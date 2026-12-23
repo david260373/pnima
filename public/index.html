@@ -2516,6 +2516,14 @@
             <button id="tab-settings" class="btn ${state.adminTab === 'settings' ? 'btn-gold' : 'btn-ghost'}">הגדרות</button>
           </div>
           ${state.adminTab === 'settings' ? settingsHtml : `
+            ${state.firebaseConfigured && !isVerifiedAdminUser() ? `
+              <div class="card gold">
+                <p class="small" style="margin:0 0 0.75rem"><strong>כדי לראות את כל התשובות שנשלחו ממכשירים אחרים</strong>, יש להתחבר עם חשבון Google של המנהל.</p>
+                <button id="google-admin-records-btn" class="btn btn-gold" style="width:100%">התחבר עם Google לטעינה מהענן</button>
+              </div>
+            ` : (isVerifiedAdminUser() ? `
+              <button id="refresh-cloud-btn" class="btn btn-ghost" style="width:100%">רענן נתונים מהענן</button>
+            ` : '')}
             <div class="grid-2">
               <button id="export-csv-btn" class="btn btn-gold">הורד CSV ל-Excel</button>
               <button id="export-txt-btn" class="btn btn-ghost">הורד דוח TXT</button>
@@ -2601,6 +2609,18 @@
         return;
       }
 
+      const googleRecordsBtn = document.getElementById('google-admin-records-btn');
+      if (googleRecordsBtn) googleRecordsBtn.addEventListener('click', signInAdminWithGoogle);
+      const refreshCloudBtn = document.getElementById('refresh-cloud-btn');
+      if (refreshCloudBtn) {
+        refreshCloudBtn.addEventListener('click', async () => {
+          refreshCloudBtn.disabled = true;
+          refreshCloudBtn.textContent = 'טוען מהענן...';
+          await loadAllRecords();
+          showToast(`נטענו ${state.records.length} רשומות`);
+          render();
+        });
+      }
       document.getElementById('export-csv-btn').addEventListener('click', exportAllToCSV);
       document.getElementById('export-txt-btn').addEventListener('click', exportAllToTXT);
       const search = document.getElementById('archive-search');
