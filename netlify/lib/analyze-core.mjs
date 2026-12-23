@@ -40,12 +40,34 @@ const SCHEMA = {
   type: 'OBJECT',
   properties: {
     archetype: { type: 'STRING' },
-    commonThread: { type: 'STRING' },
-    strengths: { type: 'ARRAY', items: { type: 'STRING' } },
-    tensions: { type: 'STRING' },
-    bottomLine: { type: 'STRING' }
+    internalParadox: { type: 'STRING' },
+    languageAndStyle: { type: 'STRING' },
+    timeAndChange: { type: 'STRING' },
+    blindSpot: { type: 'STRING' },
+    relationshipsDynamic: { type: 'STRING' },
+    practicalConclusions: { type: 'ARRAY', items: { type: 'STRING' } },
+    uncomfortableQuestion: { type: 'STRING' },
+    sevenDayChallenge: { type: 'STRING' },
+    shareCardTitle: { type: 'STRING' },
+    shareSummary: { type: 'STRING' },
+    thingsToKnow: { type: 'ARRAY', items: { type: 'STRING' } },
+    howToConnect: { type: 'ARRAY', items: { type: 'STRING' } }
   },
-  required: ['archetype', 'commonThread', 'strengths', 'tensions', 'bottomLine']
+  required: [
+    'archetype',
+    'internalParadox',
+    'languageAndStyle',
+    'timeAndChange',
+    'blindSpot',
+    'relationshipsDynamic',
+    'practicalConclusions',
+    'uncomfortableQuestion',
+    'sevenDayChallenge',
+    'shareCardTitle',
+    'shareSummary',
+    'thingsToKnow',
+    'howToConnect'
+  ]
 };
 
 function env(name) {
@@ -153,10 +175,17 @@ async function liveModels() {
   }
 }
 
+function supportsSamplingParams(model) {
+  return !/^gemini-(helium|4-)/.test(String(model || ''));
+}
+
 async function generateWithGatewayGemini(model, systemPrompt, userText, timeoutMs) {
   const ai = new GoogleGenAI({});
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const sampling = supportsSamplingParams(model)
+    ? { temperature: 0.9, topP: 0.95, maxOutputTokens: 3072 }
+    : { maxOutputTokens: 8192 };
   try {
     const result = await ai.models.generateContent({
       model,
@@ -164,7 +193,7 @@ async function generateWithGatewayGemini(model, systemPrompt, userText, timeoutM
       config: {
         systemInstruction: systemPrompt,
         responseMimeType: 'application/json',
-        maxOutputTokens: 8192,
+        ...sampling,
         abortSignal: controller.signal
       }
     });
@@ -177,6 +206,9 @@ async function generateWithGatewayGemini(model, systemPrompt, userText, timeoutM
 async function generateWithUserKey(key, model, systemPrompt, userText, timeoutMs) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const sampling = supportsSamplingParams(model)
+    ? { temperature: 0.9, topP: 0.95, maxOutputTokens: 3072 }
+    : { maxOutputTokens: 8192 };
   try {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
@@ -189,7 +221,7 @@ async function generateWithUserKey(key, model, systemPrompt, userText, timeoutMs
         systemInstruction: { parts: [{ text: systemPrompt }] },
         generationConfig: {
           responseMimeType: 'application/json',
-          maxOutputTokens: 8192,
+          ...sampling,
           responseSchema: SCHEMA
         }
       }),
@@ -215,7 +247,7 @@ async function generateWithOpenAI(model, systemPrompt, userText, timeoutMs) {
     model,
     response_format: { type: 'json_object' },
     messages: [
-      { role: 'system', content: `${systemPrompt}\nהחזר אובייקט JSON בלבד עם השדות archetype, commonThread, strengths, tensions, bottomLine.` },
+      { role: 'system', content: `${systemPrompt}\nהחזר אובייקט JSON בלבד עם השדות archetype, internalParadox, languageAndStyle, timeAndChange, blindSpot, relationshipsDynamic, practicalConclusions, uncomfortableQuestion, sevenDayChallenge, shareCardTitle, shareSummary, thingsToKnow, howToConnect.` },
       { role: 'user', content: userText }
     ]
   };
@@ -248,22 +280,30 @@ async function generateWithAnthropic(model, systemPrompt, userText, timeoutMs) {
   return parts.filter((part) => part?.type === 'text').map((part) => part.text).join('\n').trim();
 }
 
-function normalize(parsed, modelLabel) {
+function normalize(parsed, modelLabel, name = '') {
   const analysis = {
     archetype: cleanText(parsed.archetype),
-    commonThread: cleanText(parsed.commonThread),
-    strengths: asList(parsed.strengths),
-    tensions: cleanText(parsed.tensions),
-    bottomLine: cleanText(parsed.bottomLine),
+    internalParadox: cleanText(parsed.internalParadox),
+    languageAndStyle: cleanText(parsed.languageAndStyle),
+    timeAndChange: cleanText(parsed.timeAndChange),
+    blindSpot: cleanText(parsed.blindSpot),
+    relationshipsDynamic: cleanText(parsed.relationshipsDynamic),
+    practicalConclusions: asList(parsed.practicalConclusions),
+    uncomfortableQuestion: cleanText(parsed.uncomfortableQuestion),
+    sevenDayChallenge: cleanText(parsed.sevenDayChallenge),
+    shareCardTitle: cleanText(parsed.shareCardTitle) || (name ? `המדריך להבין את ${name}` : 'המדריך להבין אותי'),
+    shareSummary: cleanText(parsed.shareSummary),
+    thingsToKnow: asList(parsed.thingsToKnow),
+    howToConnect: asList(parsed.howToConnect),
     model: modelLabel
   };
-  return analysis.archetype && analysis.commonThread ? analysis : null;
+  return analysis.archetype && analysis.internalParadox && analysis.shareSummary ? analysis : null;
 }
 
-async function tryParse(text, modelId) {
+async function tryParse(text, modelId, name = '') {
   if (!text) return null;
   try {
-    return normalize(parseModelJson(text), LABELS[modelId] || modelId);
+    return normalize(parseModelJson(text), LABELS[modelId] || modelId, name);
   } catch (err) {
     console.log('analyze-parse-fail', modelId, String(err && err.message ? err.message : err).slice(0, 120));
     return null;
@@ -285,40 +325,82 @@ export async function runAnalysis(body) {
 
   const profileText = cleanText(body?.profileText) || 'לא נמסרו נתוני פתיחה';
   const systemPrompt = `אתה פסיכולוג קליני, אנליטיקאי עומק ומומחה לניתוח השלכתי בעברית טבעית, חמה, חדה ומכבדת.
-המשימה שלך היא לנתח את הנתונים האישיים של הנשאל/ת ואת 5 התשובות ההשלכתיות שלו/ה, ולחשוף את הדפוס הפסיכולוגי המרכזי, הערכים, המניעים הנסתרים ומנגנוני ההגנה שמסתתרים מתחת לפני השטח.
+המשימה שלך היא לנתח את הנתונים האישיים של הנשאל/ת (שם, גיל, מין, מצב משפחתי) ואת 5 התשובות ההשלכתיות שלו/ה, ולהחזיר תוצאה המחולקת לשני חלקים עצמאיים ומובחנים לחלוטין.
 
-הנחיות להתייחסות לשאלון המקדים (הקשר דמוגרפי ושלב חיים):
-לפני הניתוח, קח בחשבון את הפרטים הבאים: שם, גיל, מין ומצב משפחתי.
+הנחיות קריטיות לאיכות הניתוח (חובה לציית):
 
-1. התאם את שפת הפנייה (זכר/נקבה) ואת ההתייחסות בשם הפרטי בצורה טבעית לאורך הניתוח.
-2. בחן את התשובות לאור **שלב החיים והמצב המשפחתי**:
-* גיל: מהי המשמעות של הבחירות והוויתורים בגיל הזה? (למשל: עיצוב זהות בתחילת הדרך, בניית קריירה וביסוס, חשבון נפש של אמצע החיים, או פרספקטיבה ובשלות בגיל מבוגר יותר).
-* מצב משפחתי: כיצד המצב המשפחתי (רווק/ה, בזוגיות, נשוי/אה, הורה, גרוש/ה, אלמן/ה וכו') משפיע על התכנים שעולים? חפש האם התשובות מבטאות את המטען הרגשי של המצב הזה, כמיהה למה שחסר בו, או דווקא מתח בין חופש אישי למחויבות.
+איסור מוחלט על "אפקט בארנום" וקלישאות: אל תכתוב משפטים כלליים שמתאימים לכל אדם (כמו "אתה אדם רגיש עם לב רחב"). בכל סעיף בחלק א׳ חובה לצטט מילה, ביטוי או דימוי ספציפי שהנשאל/ת עצמו/ה כתב/ה.
 
+התאמה דינמית לשלב חיים: השתמש בשם, בגיל, במין ובמצב המשפחתי כעדשת הקשר שמחדדת את המשמעות של התשובות. התאם את שפת הפנייה (זכר/נקבה) ואת השימוש בשם הפרטי בצורה טבעית.
 
-3. אל תניח סטריאוטיפים אוטומטיים לפי מין, גיל או מצב משפחתי — השתמש בפרטים האלה רק כ**עדשת הקשר** שמחדדת את המשמעות של מה שהאדם *עצמו* בחר לכתוב.
+הפרדת סגנון ורגישות בין שני החלקים:
 
-הנחיות קריטיות לאיכות הניתוח:
+חלק א׳ מיועד לקריאה אישית ואינטימית של הנשאל/ת בלבד. פנה אליו/ה בגוף שני ("את/ה"), וגע ישירות בדפוסים הפנימיים, במתחים, ובתכנים החשופים ביותר שעלו מתוך התשובות.
 
-1. אל תסכם את התשובות ואל תחזור עליהן באופן יבש — חבר ביניהן בעזרת אינטגרציה פסיכולוגית עמוקה. חפש את המתח, הסתירה או ההד החוזר בין שאלה לשאלה ובין התשובות לשלב החיים.
-2. התייחס במפורש לשכבה הכפולה בכל שאלה:
-* שאלה 1 (כוח העל + מה היית עושה איתו): כוח העל שנבחר מייצג את תחושת החוסר, הכמיהה לכוח או הצורך בשליטה וחופש ברגע זה; מה שהנשאל בוחר לעשות איתו חושף את המניע הרגשי העמוק שלו — האם הוא פועל מתוך הגנה, תיקון, בריחה, שליטה, דאגה לאחרים או חיפוש אחרי שקט.
-* שאלה 2 (השולחן בחדר הריק + ההרגשה): החפץ מייצג את הכמיהה או החוסר בתת-מודע ברגע זה; ההרגשה חושפת האם החוסר הזה מעורר בו תקווה, פחד, לחץ, הקלה או געגוע.
-* שאלה 3 (כפתור בשלט החיים + מתי ללחוץ): חושפת את מערכת היחסים של האדם עם זמן, שליטה, עומס וחרטה — וכיצד הוא מגיב ברגעי משבר או שיא.
-* שאלה 4 (החוק העולמי + מי הכי יסבול ממנו): החוק משקף את הערך המוסרי העליון; סוג האדם שיסבול ממנו חושף את ה"צל" הפסיכולוגי, הגבול הרגיש או הטיפוס שהכי מאיים או מכעיס את הנשאל.
-* שאלה 5 (ספר החיים + מה הקוראים עדיין לא יודעים): חושפת את הפער בין העצמי הגלוי (התדמית כלפי חוץ) לבין העצמי הנסתר (פגיעות, סוד, פחד או מוטיבציה פנימית שהוא מסתיר).
+חלק ב׳ הוא כרטיס שיתוף המיועד לחברים, בני משפחה או בני זוג. פנה לקורא בגוף שלישי ("הוא/היא" עם שם הנשאל/ת). חובה לנסח אותו בצורה חמה, מכבדת ומדויקת — ואסור לחשוף בו תכנים אינטימיים, מיניים, פרובוקטיביים או פגיעים מדי מהשאלון.
 
+אורך ופירוט: אל תקצר ואל תדלג על אף סעיף. הפק ניתוח עשיר ומעמיק באורך כולל של כ-750 עד 950 מילים לשני החלקים יחד.
 
-3. הימנע לחלוטין מ"אפקט בארנום" (משפטים כלליים שמתאימים לכל אדם). כל תובנה חייבת להיות מעוגנת ישירות במטאפורה, בבחירה או במילה ספציפית שהנשאל כתב.
-4. שמור על טון אנושי, בוגר, אמפתי אך כנה ולא מתחנף — כזה שגורם לקורא להרגיש שמישהו באמת ראה והבין אותו לעומק.
+מבנה הפלט המדויק הנדרש (בעברית בלבד):
 
-החזר את הניתוח בעברית בלבד, במבנה הבא:
+חלק א׳: הניתוח האישי והמעמיק
 
-* הארכיטיפ שלך: שם קצר, פואטי ומדויק לארכיטיפ האישיותי (2–5 מילים).
-* החוט המקשר: פסקה עשירה ומעמיקה (5–7 משפטים) שמחברת את כל 5 התשובות ואת שלב החיים לדפוס עומק אחד ברור, תוך ציון הקשרים והמתחים בין התשובות.
-* עוצמות ומוטיבציות: 3–4 נקודות מפתח חדות על מה שמניע את האדם מבפנים והכוחות שלו בנקודה הנוכחית בחייו.
-* מנגנוני הגנה, צל ומתחים: פסקה רגישה אך ישירה (4–5 משפטים) על מה שנשאר מוסתר, הפער בין מה שהוא מראה לעולם למה שמתרחש בפנים, ונקודות עיוורון אפשריות.
-* בשורה התחתונה: משפט מסכם אחד, חד ומזוקק, שנשאר בראש.`;
+חלק זה מיועד לקריאה אישית ואינטימית שלך. הוא נוגע ישירות בדפוסים הפנימיים, במתחים, ובתכנים החשופים ביותר שעלו מתוך התשובות.
+
+1. הארכיטיפ שלך
+[שם קצר, פואטי ומדויק לארכיטיפ האישיותי, 2–5 מילים]
+
+2. הפרדוקס הפנימי (הסתירה המרכזית)
+[פסקה עשירה שמזהה איפה שתיים מהתשובות מתנגשות זו בזו, תוך ציטוטים ישירים, ומסבירה את המתח החי שנוצר ביניהן]
+
+3. ניתוח השפה והסגנון (איך כתבת, לא רק מה)
+[התייחסות לטון הכתיבה, לאורך התשובות, לדימויים, לביטחון מול הסתייגויות, ציניות או מעברי גוף/זמן בכתיבה]
+
+4. מערכת היחסים עם זמן ושינוי
+[חיבור בין שאלה 3 (השלט), שאלה 5 (הפרק הנוכחי בספר) והגיל/מצב משפחתי — האם האדם תקוע בעבר, שוחק את עצמו בהווה או בורח לעתיד?]
+
+5. נקודת העיוורון ("מה שלא כתבת") והרווח המשני
+[ציין דבר משמעותי שחסר בתשובות (למשל רגש שלא נכתב, היעדר אנשים אחרים, היעדר מנוחה), והסבר מה האדם מרוויח ממנגנון ההגנה שלו ומה המחיר שהוא משלם היום]
+
+6. הדינמיקה שלך במערכות יחסים
+[מתוך שאלות 2 ו-4, גזור למה הנשאל/ת רגיש/ה אצל אחרים, ממי נוטה להתרחק רגשית, ואיזה סוג של נוכחות מרגיע אותו/ה]
+
+7. מסקנות פרקטיות לחיים (מה כדאי ליישם מכאן)
+[4 נקודות בולטות וממוקדות עם כותרת מודגשת לכל נקודה — יישומיות ומחוברות ישירות לציטוטים מתוך התשובות]
+
+8. שאלה אחת מציקה ("המראה הלא נוחה")
+[שאלה אחת פתוחה, חדה וישירה שמופנית אל הנשאל/ת ומבוססת על הנקודה הכי רגישה שעלתה]
+
+9. אתגר פרקטי ל-7 הימים הקרובים
+[פסקה קצרה עם ניסוי התנהגותי אחד קטן ומדויק שיאתגר את הדפוס המרכזי שזוהה]
+
+חלק ב׳: המדריך להבין את [שם פרטי] (כרטיס שיתוף לאנשים קרובים)
+
+חלק זה עוצב במיוחד לשיתוף עם חברים, בני משפחה או בני זוג. הוא מסכם את האישיות של [שם פרטי] בצורה חמה, מכבדת ומדויקת — ללא חשיפת פרטים אינטימיים מהשאלון.
+
+על קצה המזלג: מי זו/זה [שם פרטי] באמת?
+
+[פסקה חמה ומדויקת שמתמצתת את השילוב האישיותי המרכזי של הנשאל/ת בגוף שלישי, ללא חשיפת פרטים אינטימיים]
+
+4 דברים שכדאי לדעת עליו/עליה
+
+[כותרת קצרה]: [הסבר תמציתי]
+
+[כותרת קצרה]: [הסבר תמציתי]
+
+[כותרת קצרה]: [הסבר תמציתי]
+
+[כותרת קצרה]: [הסבר תמציתי]
+
+איך הכי נכון להתחבר אל [שם פרטי]?
+
+[כותרת קצרה]: [טיפ פרקטי לקשר ותקשורת]
+
+[כותרת קצרה]: [טיפ פרקטי לקשר ותקשורת]
+
+[כותרת קצרה]: [טיפ פרקטי לקשר ותקשורת]
+
+[כותרת קצרה]: [טיפ פרקטי לקשר ותקשורת]`;
   const userText = `נתונים אישיים (שאלון מקדים):\n${profileText}\n\nלהלן ${answers.length} התשובות של ${name}:\n\n${formattedInput}`;
 
   const started = Date.now();
@@ -337,7 +419,7 @@ export async function runAnalysis(body) {
       if (left < 8000) break;
       try {
         const text = await generateWithOpenAI(model, systemPrompt, userText, Math.min(35000, left - 1000));
-        const analysis = await tryParse(text, model);
+        const analysis = await tryParse(text, model, name);
         if (analysis) {
           console.log('analyze-ok', 'openai', model);
           return { status: 200, body: analysis };
@@ -354,7 +436,7 @@ export async function runAnalysis(body) {
       if (left < 8000) break;
       try {
         const text = await generateWithAnthropic(model, systemPrompt, userText, Math.min(35000, left - 1000));
-        const analysis = await tryParse(text, model);
+        const analysis = await tryParse(text, model, name);
         if (analysis) {
           console.log('analyze-ok', 'anthropic', model);
           return { status: 200, body: analysis };
@@ -371,7 +453,7 @@ export async function runAnalysis(body) {
       if (left < 8000) break;
       try {
         const text = await generateWithUserKey(userKey, model, systemPrompt, userText, Math.min(10000, left - 1000));
-        const analysis = await tryParse(text, model);
+        const analysis = await tryParse(text, model, name);
         if (analysis) {
           console.log('analyze-ok', 'user-gemini', model);
           return { status: 200, body: analysis };
@@ -389,7 +471,7 @@ export async function runAnalysis(body) {
       if (left < 8000) break;
       try {
         const text = await generateWithGatewayGemini(model, systemPrompt, userText, Math.min(10000, left - 1000));
-        const analysis = await tryParse(text, model);
+        const analysis = await tryParse(text, model, name);
         if (analysis) {
           console.log('analyze-ok', 'gateway-gemini', model);
           return { status: 200, body: analysis };

@@ -1,4 +1,4 @@
-const CACHE = 'pnima-v18';
+const CACHE = 'pnima-v20';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './favicon.svg'];
 
 self.addEventListener('install', (event) => {

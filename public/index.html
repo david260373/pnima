@@ -327,6 +327,109 @@
     }
     .analysis-content p { margin: 0; white-space: pre-line; }
     .analysis-content ul { margin: 0; padding-right: 1.2rem; display: grid; gap: 0.45rem; }
+    .part-kicker {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--gold-2);
+      margin: 0 0 0.25rem;
+    }
+    .part-intro {
+      margin: 0.45rem auto 0;
+      max-width: 30rem;
+      font-size: 0.84rem;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+    .part-divider {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin: 0.65rem 0 0.15rem;
+      color: var(--ok);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .part-divider::before,
+    .part-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(44, 119, 86, 0.28);
+    }
+    .share-card {
+      border: 1.5px solid rgba(44, 119, 86, 0.34);
+      background: linear-gradient(165deg, #FFFFFF 0%, #F2F7F3 100%);
+      border-radius: 1.6rem;
+      padding: 1.35rem;
+      box-shadow: 0 16px 38px rgba(38, 84, 62, 0.1);
+    }
+    @media (min-width: 640px) { .share-card { padding: 1.7rem; } }
+    .share-card-header {
+      text-align: center;
+      border-bottom: 1px solid rgba(44, 119, 86, 0.2);
+      padding-bottom: 1rem;
+      margin-bottom: 1rem;
+    }
+    .share-kicker {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--ok);
+      margin: 0 0 0.25rem;
+    }
+    .share-card h2 {
+      margin: 0.15rem 0 0;
+      font-size: clamp(1.35rem, 4vw, 1.75rem);
+      color: #1F3D2F;
+    }
+    .share-card h3 {
+      margin: 0 0 0.5rem;
+      font-family: Heebo, sans-serif;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--ok);
+    }
+    .share-section {
+      padding: 0.9rem 0;
+      border-bottom: 1px solid rgba(44, 119, 86, 0.14);
+    }
+    .share-section:last-of-type { border-bottom: 0; padding-bottom: 0.2rem; }
+    .share-section p { margin: 0; line-height: 1.75; color: #2A3F34; }
+    .titled-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 0.65rem;
+    }
+    .titled-list li {
+      line-height: 1.65;
+      color: #2A3F34;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(44, 119, 86, 0.16);
+      border-radius: 0.9rem;
+      padding: 0.7rem 0.9rem;
+    }
+    .titled-list strong { color: #1F3D2F; }
+    .analysis-content .titled-list li {
+      color: var(--text-soft);
+      background: rgba(255, 251, 245, 0.8);
+      border: 1px solid var(--line);
+    }
+    .analysis-content .titled-list strong { color: var(--gold-2); }
+    .btn-share-card {
+      width: 100%;
+      margin-top: 1.1rem;
+      background: linear-gradient(to left, #246347, #2C7756, #358964);
+      color: #FFFFFF;
+      box-shadow: 0 10px 22px rgba(44, 119, 86, 0.22);
+    }
+    .btn-share-card:hover:not(:disabled) {
+      box-shadow: 0 12px 26px rgba(44, 119, 86, 0.28);
+      filter: brightness(1.04);
+    }
     .bottom {
       border: 1px solid rgba(179, 96, 36, 0.28);
       background: rgba(206, 126, 58, 0.08);
@@ -1229,19 +1332,95 @@
       }).join('\n\n');
     }
 
+    function stripMdBold(text) {
+      return String(text || '').replace(/\*\*/g, '').trim();
+    }
+
+    function renderTitledItemHtml(raw) {
+      const cleaned = stripMdBold(raw);
+      const colonIdx = cleaned.indexOf(':');
+      if (colonIdx > 0 && colonIdx <= 48) {
+        const title = cleaned.slice(0, colonIdx).trim();
+        const body = cleaned.slice(colonIdx + 1).trim();
+        if (title && body) {
+          return `<strong>${escapeHtml(title)}:</strong> ${escapeHtml(body)}`;
+        }
+      }
+      return escapeHtml(cleaned);
+    }
+
+    function isTwoPartAnalysis(analysis) {
+      return !!(analysis && (analysis.internalParadox || analysis.shareSummary || analysis.languageAndStyle));
+    }
+
+    function formatShareCardPlain(name, analysis) {
+      if (!analysis) return '';
+      const firstName = cleanAnswer(name) || 'חבר/ה';
+      const title = stripMdBold(analysis.shareCardTitle) || `המדריך להבין את ${firstName}`;
+      const knowLines = (analysis.thingsToKnow || []).map((item) => `• ${stripMdBold(item)}`).join('\n');
+      const connectLines = (analysis.howToConnect || []).map((item) => `• ${stripMdBold(item)}`).join('\n');
+      return [
+        title,
+        '',
+        `על קצה המזלג: מי זו/זה ${firstName} באמת?`,
+        stripMdBold(analysis.shareSummary || ''),
+        '',
+        '4 דברים שכדאי לדעת עליו/עליה:',
+        knowLines,
+        '',
+        `איך הכי נכון להתחבר אל ${firstName}?`,
+        connectLines
+      ].join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    }
+
     function formatAnalysisPlain(analysis) {
       if (!analysis) return '';
-      const strengths = (analysis.strengths || []).map((s) => `• ${s}`).join('\n');
+      if (!isTwoPartAnalysis(analysis)) {
+        const strengths = (analysis.strengths || []).map((s) => `• ${stripMdBold(s)}`).join('\n');
+        return [
+          `הארכיטיפ שלך: ${stripMdBold(analysis.archetype || '')}`,
+          '',
+          `החוט המקשר:\n${stripMdBold(analysis.commonThread || '')}`,
+          '',
+          `עוצמות ומוטיבציות:\n${strengths}`,
+          '',
+          `מנגנוני הגנה, צל ומתחים:\n${stripMdBold(analysis.tensions || '')}`,
+          '',
+          `בשורה התחתונה:\n${stripMdBold(analysis.bottomLine || '')}`
+        ].join('\n');
+      }
+      const conclusions = (analysis.practicalConclusions || []).map((s) => `• ${stripMdBold(s)}`).join('\n');
+      const knowLines = (analysis.thingsToKnow || []).map((s) => `• ${stripMdBold(s)}`).join('\n');
+      const connectLines = (analysis.howToConnect || []).map((s) => `• ${stripMdBold(s)}`).join('\n');
       return [
-        `הארכיטיפ שלך: ${analysis.archetype || ''}`,
+        'חלק א׳: הניתוח האישי והמעמיק',
         '',
-        `החוט המקשר:\n${analysis.commonThread || ''}`,
+        `1. הארכיטיפ שלך\n${stripMdBold(analysis.archetype || '')}`,
         '',
-        `עוצמות ומוטיבציות:\n${strengths}`,
+        `2. הפרדוקס הפנימי (הסתירה המרכזית)\n${stripMdBold(analysis.internalParadox || '')}`,
         '',
-        `מנגנוני הגנה, צל ומתחים:\n${analysis.tensions || ''}`,
+        `3. ניתוח השפה והסגנון (איך כתבת, לא רק מה)\n${stripMdBold(analysis.languageAndStyle || '')}`,
         '',
-        `בשורה התחתונה:\n${analysis.bottomLine || ''}`
+        `4. מערכת היחסים עם זמן ושינוי\n${stripMdBold(analysis.timeAndChange || '')}`,
+        '',
+        `5. נקודת העיוורון ("מה שלא כתבת") והרווח המשני\n${stripMdBold(analysis.blindSpot || '')}`,
+        '',
+        `6. הדינמיקה שלך במערכות יחסים\n${stripMdBold(analysis.relationshipsDynamic || '')}`,
+        '',
+        `7. מסקנות פרקטיות לחיים\n${conclusions}`,
+        '',
+        `8. שאלה אחת מציקה ("המראה הלא נוחה")\n${stripMdBold(analysis.uncomfortableQuestion || '')}`,
+        '',
+        `9. אתגר פרקטי ל-7 הימים הקרובים\n${stripMdBold(analysis.sevenDayChallenge || '')}`,
+        '',
+        '────────────────────',
+        `חלק ב׳: ${stripMdBold(analysis.shareCardTitle || 'כרטיס שיתוף לאנשים קרובים')}`,
+        '',
+        `על קצה המזלג:\n${stripMdBold(analysis.shareSummary || '')}`,
+        '',
+        `4 דברים שכדאי לדעת:\n${knowLines}`,
+        '',
+        `איך הכי נכון להתחבר?\n${connectLines}`
       ].join('\n');
     }
 
@@ -1403,20 +1582,22 @@
         return;
       }
       const qHeaders = QUESTIONS.flatMap((_, i) => [`שאלה ${i + 1}`, `תשובה ${i + 1}`, `נימוק ${i + 1}`]);
-      const headers = ['שם', 'גיל', 'מין', 'מצב משפחתי', 'תאריך', 'דירוג דיוק', 'ארכיטיפ', 'החוט המקשר', 'עוצמות', 'מתחים', 'תובנות לחיים', 'זוגיות ויחסים', 'קריירה', 'טיפים', 'בשורה התחתונה', 'מקור הניתוח', ...qHeaders];
+      const headers = ['שם', 'גיל', 'מין', 'מצב משפחתי', 'תאריך', 'דירוג דיוק', 'ארכיטיפ', 'הפרדוקס הפנימי', 'שפה וסגנון', 'זמן ושינוי', 'נקודת עיוורון', 'מערכות יחסים', 'מסקנות פרקטיות', 'שאלה מציקה', 'אתגר 7 ימים', 'כרטיס שיתוף - תקציר', '4 דברים שכדאי לדעת', 'איך להתחבר', 'מקור הניתוח', ...qHeaders];
       const rows = list.map((r) => {
         const answerCells = QUESTIONS.map((q, i) => {
           const item = (r.answers || [])[i] || {};
           return [csvEscape(item.question || q.question.m), csvEscape(item.answer || ''), csvEscape(item.reason || '')];
         }).flat();
+        const a = r.analysis || {};
         return [
           csvEscape(r.name), csvEscape(r.profile?.age || ''), csvEscape(genderLabel(r.profile)), csvEscape(maritalLabel(r.profile)),
-          csvEscape(r.createdAt), csvEscape(r.accuracyRating || ''), csvEscape(r.analysis?.archetype || ''),
-          csvEscape(r.analysis?.commonThread || ''), csvEscape((r.analysis?.strengths || []).join(' | ')),
-          csvEscape(r.analysis?.tensions || ''), csvEscape(r.analysis?.lifeInsights || ''),
-          csvEscape(r.analysis?.relationships || ''), csvEscape(r.analysis?.career || ''),
-          csvEscape((r.analysis?.lifeTips || []).join(' | ')), csvEscape(r.analysis?.bottomLine || ''),
-          csvEscape(analysisSourceLine(r.analysis)), ...answerCells
+          csvEscape(r.createdAt), csvEscape(r.accuracyRating || ''), csvEscape(a.archetype || ''),
+          csvEscape(a.internalParadox || a.commonThread || ''), csvEscape(a.languageAndStyle || ''),
+          csvEscape(a.timeAndChange || ''), csvEscape(a.blindSpot || a.tensions || ''),
+          csvEscape(a.relationshipsDynamic || ''), csvEscape((a.practicalConclusions || a.strengths || []).join(' | ')),
+          csvEscape(a.uncomfortableQuestion || a.bottomLine || ''), csvEscape(a.sevenDayChallenge || ''),
+          csvEscape(a.shareSummary || ''), csvEscape((a.thingsToKnow || []).join(' | ')),
+          csvEscape((a.howToConnect || []).join(' | ')), csvEscape(analysisSourceLine(a)), ...answerCells
         ].join(',');
       });
       const dateStr = new Date().toISOString().slice(0, 10);
@@ -1727,16 +1908,43 @@
       } else if (image) bottomLine = `הסיפור שמחזיק את התמונה הוא «${image}».`;
       else bottomLine = 'גם בלי פירוט ארוך, עצם המענה היא עמדה.';
 
+      const cleanName = cleanAnswer(name) || 'את/ה';
       return {
         archetype: archetypeTitle('', A[4].answer, A[0].answer, themes),
         commonThread: sentences.join(' '),
         strengths: strengths.slice(0, 4),
         tensions: tensions.slice(0, 3).join(' '),
-        lifeInsights,
-        relationships,
-        career,
-        lifeTips,
         bottomLine,
+        internalParadox: sentences.join(' '),
+        languageAndStyle: A.some((x) => x.answer)
+          ? `כאשר בוחנים את התשובות שלך (כמו «${quote(A[0].answer || A[4].answer)}»), ניכר קצב כתיבה ישיר שמחזיק בין בחירה מהירה לבין השלכה סמלית.`
+          : 'כדי לקבל ניתוח סגנון עמוק יותר, נדרש חיבור פעיל למנוע ה-AI.',
+        timeAndChange: A[2].answer
+          ? `הבחירה בשלט «${quote(A[2].answer)}» מול הפרק «${quote(A[4].answer || 'הנוכחי')}» מסמנת את המתח שלך בין שליטה בקצב החיים לבין התמסרות לשינוי.`
+          : sentences[0] || '',
+        blindSpot: tensions.slice(0, 3).join(' '),
+        relationshipsDynamic: relationships || (A[1].answer || A[3].answer
+          ? `התשובות סביב «${quote(A[1].answer || A[3].answer)}» מרמזות על הגבולות הרגישים שלך ועל סוג הנוכחות שמאפשרת לך להירגע בקשר.`
+          : ''),
+        practicalConclusions: strengths.slice(0, 4).map((s, idx) => `צעד ${idx + 1}: ${s}`),
+        uncomfortableQuestion: bottomLine,
+        sevenDayChallenge: anchor
+          ? `ב-7 הימים הקרובים, בחר רגע אחד שבו הנטייה ל«${anchor}» עולה באופן אוטומטי, ועצור למשך 60 שניות לפני התגובה כדי לבחור צעד קטן ושונה.`
+          : 'ב-7 הימים הקרובים, שים לב לרגע אחד שבו אתה פועל מתוך אוטומט, ובחר לעצור ולדייק מה באמת חשוב לך באותו רגע.',
+        shareCardTitle: `המדריך להבין את ${cleanName}`,
+        shareSummary: `${cleanName} הוא/היא אדם עם עולם פנימי עשיר שמתבונן/ת בחיים ברצינות ובכנות. הדברים שחשובים לו/ה משתקפים בבחירות המדויקות וברגישות לסביבה הקרובה.`,
+        thingsToKnow: [
+          'חשיבה עמוקה: נוטה לעבד דברים לעומק לפני שמגיב/ה או משתף/ת.',
+          'ערכים ברורים: רגיש/ה לאיכות, לכנות ולדיוק במערכות יחסים.',
+          'יחס לזמן: שם/ה לב לקצב ולמשמעות של כל פרק בחיים.',
+          'עולם פנימי עשיר: מאחורי השקט מסתתרים דמיון, אכפתיות ותשומת לב לפרטים.'
+        ],
+        howToConnect: [
+          'הקשבה אמיתית: לתת מקום לשמוע את המחשבה עד הסוף בלי לקפוץ מיד לפתרון.',
+          'כנות ישירה: להעדיף שיחה פתוחה וברורה על פני רמיזות.',
+          'כיבוד הקצב: לאפשר מרחב לעיבוד פנימי כשעולה נושא חשוב.',
+          'נוכחות רגועה: לזכור שמחוות קטנות ואותנטיות מדברות אליו/אליה יותר מהצהרות גדולות.'
+        ],
         source: 'local'
       };
     }
@@ -1749,6 +1957,30 @@
 
     function normalizeAnalysis(raw, local) {
       const a = raw && typeof raw === 'object' ? raw : {};
+      const isNewFormat = !!(a.internalParadox || a.shareSummary || a.languageAndStyle || a.practicalConclusions);
+      if (isNewFormat) {
+        const conclusions = asTextList(a.practicalConclusions);
+        const know = asTextList(a.thingsToKnow);
+        const connect = asTextList(a.howToConnect);
+        return {
+          archetype: cleanAnswer(a.archetype) || local.archetype,
+          internalParadox: cleanAnswer(a.internalParadox) || local.internalParadox,
+          languageAndStyle: cleanAnswer(a.languageAndStyle) || local.languageAndStyle,
+          timeAndChange: cleanAnswer(a.timeAndChange) || local.timeAndChange,
+          blindSpot: cleanAnswer(a.blindSpot) || local.blindSpot,
+          relationshipsDynamic: cleanAnswer(a.relationshipsDynamic) || local.relationshipsDynamic,
+          practicalConclusions: conclusions.length ? conclusions : local.practicalConclusions,
+          uncomfortableQuestion: cleanAnswer(a.uncomfortableQuestion) || local.uncomfortableQuestion,
+          sevenDayChallenge: cleanAnswer(a.sevenDayChallenge) || local.sevenDayChallenge,
+          shareCardTitle: cleanAnswer(a.shareCardTitle) || local.shareCardTitle,
+          shareSummary: cleanAnswer(a.shareSummary) || local.shareSummary,
+          thingsToKnow: know.length ? know : local.thingsToKnow,
+          howToConnect: connect.length ? connect : local.howToConnect,
+          source: a.source === 'ai' ? 'ai' : 'local',
+          fallbackReason: a.fallbackReason || '',
+          model: cleanAnswer(a.model) || ''
+        };
+      }
       const strengths = asTextList(a.strengths);
       return {
         archetype: cleanAnswer(a.archetype) || local.archetype,
@@ -1891,40 +2123,82 @@
       const profileText = formatProfilePlain(profile) || 'לא נמסרו נתוני פתיחה';
 
       const systemPrompt = `אתה פסיכולוג קליני, אנליטיקאי עומק ומומחה לניתוח השלכתי בעברית טבעית, חמה, חדה ומכבדת.
-המשימה שלך היא לנתח את הנתונים האישיים של הנשאל/ת ואת 5 התשובות ההשלכתיות שלו/ה, ולחשוף את הדפוס הפסיכולוגי המרכזי, הערכים, המניעים הנסתרים ומנגנוני ההגנה שמסתתרים מתחת לפני השטח.
+המשימה שלך היא לנתח את הנתונים האישיים של הנשאל/ת (שם, גיל, מין, מצב משפחתי) ואת 5 התשובות ההשלכתיות שלו/ה, ולהחזיר תוצאה המחולקת לשני חלקים עצמאיים ומובחנים לחלוטין.
 
-הנחיות להתייחסות לשאלון המקדים (הקשר דמוגרפי ושלב חיים):
-לפני הניתוח, קח בחשבון את הפרטים הבאים: שם, גיל, מין ומצב משפחתי.
+הנחיות קריטיות לאיכות הניתוח (חובה לציית):
 
-1. התאם את שפת הפנייה (זכר/נקבה) ואת ההתייחסות בשם הפרטי בצורה טבעית לאורך הניתוח.
-2. בחן את התשובות לאור **שלב החיים והמצב המשפחתי**:
-* גיל: מהי המשמעות של הבחירות והוויתורים בגיל הזה? (למשל: עיצוב זהות בתחילת הדרך, בניית קריירה וביסוס, חשבון נפש של אמצע החיים, או פרספקטיבה ובשלות בגיל מבוגר יותר).
-* מצב משפחתי: כיצד המצב המשפחתי (רווק/ה, בזוגיות, נשוי/אה, הורה, גרוש/ה, אלמן/ה וכו') משפיע על התכנים שעולים? חפש האם התשובות מבטאות את המטען הרגשי של המצב הזה, כמיהה למה שחסר בו, או דווקא מתח בין חופש אישי למחויבות.
+איסור מוחלט על "אפקט בארנום" וקלישאות: אל תכתוב משפטים כלליים שמתאימים לכל אדם (כמו "אתה אדם רגיש עם לב רחב"). בכל סעיף בחלק א׳ חובה לצטט מילה, ביטוי או דימוי ספציפי שהנשאל/ת עצמו/ה כתב/ה.
 
+התאמה דינמית לשלב חיים: השתמש בשם, בגיל, במין ובמצב המשפחתי כעדשת הקשר שמחדדת את המשמעות של התשובות. התאם את שפת הפנייה (זכר/נקבה) ואת השימוש בשם הפרטי בצורה טבעית.
 
-3. אל תניח סטריאוטיפים אוטומטיים לפי מין, גיל או מצב משפחתי — השתמש בפרטים האלה רק כ**עדשת הקשר** שמחדדת את המשמעות של מה שהאדם *עצמו* בחר לכתוב.
+הפרדת סגנון ורגישות בין שני החלקים:
 
-הנחיות קריטיות לאיכות הניתוח:
+חלק א׳ מיועד לקריאה אישית ואינטימית של הנשאל/ת בלבד. פנה אליו/ה בגוף שני ("את/ה"), וגע ישירות בדפוסים הפנימיים, במתחים, ובתכנים החשופים ביותר שעלו מתוך התשובות.
 
-1. אל תסכם את התשובות ואל תחזור עליהן באופן יבש — חבר ביניהן בעזרת אינטגרציה פסיכולוגית עמוקה. חפש את המתח, הסתירה או ההד החוזר בין שאלה לשאלה ובין התשובות לשלב החיים.
-2. התייחס במפורש לשכבה הכפולה בכל שאלה:
-* שאלה 1 (כוח העל + מה היית עושה איתו): כוח העל שנבחר מייצג את תחושת החוסר, הכמיהה לכוח או הצורך בשליטה וחופש ברגע זה; מה שהנשאל בוחר לעשות איתו חושף את המניע הרגשי העמוק שלו — האם הוא פועל מתוך הגנה, תיקון, בריחה, שליטה, דאגה לאחרים או חיפוש אחרי שקט.
-* שאלה 2 (השולחן בחדר הריק + ההרגשה): החפץ מייצג את הכמיהה או החוסר בתת-מודע ברגע זה; ההרגשה חושפת האם החוסר הזה מעורר בו תקווה, פחד, לחץ, הקלה או געגוע.
-* שאלה 3 (כפתור בשלט החיים + מתי ללחוץ): חושפת את מערכת היחסים של האדם עם זמן, שליטה, עומס וחרטה — וכיצד הוא מגיב ברגעי משבר או שיא.
-* שאלה 4 (החוק העולמי + מי הכי יסבול ממנו): החוק משקף את הערך המוסרי העליון; סוג האדם שיסבול ממנו חושף את ה"צל" הפסיכולוגי, הגבול הרגיש או הטיפוס שהכי מאיים או מכעיס את הנשאל.
-* שאלה 5 (ספר החיים + מה הקוראים עדיין לא יודעים): חושפת את הפער בין העצמי הגלוי (התדמית כלפי חוץ) לבין העצמי הנסתר (פגיעות, סוד, פחד או מוטיבציה פנימית שהוא מסתיר).
+חלק ב׳ הוא כרטיס שיתוף המיועד לחברים, בני משפחה או בני זוג. פנה לקורא בגוף שלישי ("הוא/היא" עם שם הנשאל/ת). חובה לנסח אותו בצורה חמה, מכבדת ומדויקת — ואסור לחשוף בו תכנים אינטימיים, מיניים, פרובוקטיביים או פגיעים מדי מהשאלון.
 
+אורך ופירוט: אל תקצר ואל תדלג על אף סעיף. הפק ניתוח עשיר ומעמיק באורך כולל של כ-750 עד 950 מילים לשני החלקים יחד.
 
-3. הימנע לחלוטין מ"אפקט בארנום" (משפטים כלליים שמתאימים לכל אדם). כל תובנה חייבת להיות מעוגנת ישירות במטאפורה, בבחירה או במילה ספציפית שהנשאל כתב.
-4. שמור על טון אנושי, בוגר, אמפתי אך כנה ולא מתחנף — כזה שגורם לקורא להרגיש שמישהו באמת ראה והבין אותו לעומק.
+מבנה הפלט המדויק הנדרש (בעברית בלבד):
 
-החזר את הניתוח בעברית בלבד, במבנה הבא:
+חלק א׳: הניתוח האישי והמעמיק
 
-* הארכיטיפ שלך: שם קצר, פואטי ומדויק לארכיטיפ האישיותי (2–5 מילים).
-* החוט המקשר: פסקה עשירה ומעמיקה (5–7 משפטים) שמחברת את כל 5 התשובות ואת שלב החיים לדפוס עומק אחד ברור, תוך ציון הקשרים והמתחים בין התשובות.
-* עוצמות ומוטיבציות: 3–4 נקודות מפתח חדות על מה שמניע את האדם מבפנים והכוחות שלו בנקודה הנוכחית בחייו.
-* מנגנוני הגנה, צל ומתחים: פסקה רגישה אך ישירה (4–5 משפטים) על מה שנשאר מוסתר, הפער בין מה שהוא מראה לעולם למה שמתרחש בפנים, ונקודות עיוורון אפשריות.
-* בשורה התחתונה: משפט מסכם אחד, חד ומזוקק, שנשאר בראש.`;
+חלק זה מיועד לקריאה אישית ואינטימית שלך. הוא נוגע ישירות בדפוסים הפנימיים, במתחים, ובתכנים החשופים ביותר שעלו מתוך התשובות.
+
+1. הארכיטיפ שלך
+[שם קצר, פואטי ומדויק לארכיטיפ האישיותי, 2–5 מילים]
+
+2. הפרדוקס הפנימי (הסתירה המרכזית)
+[פסקה עשירה שמזהה איפה שתיים מהתשובות מתנגשות זו בזו, תוך ציטוטים ישירים, ומסבירה את המתח החי שנוצר ביניהן]
+
+3. ניתוח השפה והסגנון (איך כתבת, לא רק מה)
+[התייחסות לטון הכתיבה, לאורך התשובות, לדימויים, לביטחון מול הסתייגויות, ציניות או מעברי גוף/זמן בכתיבה]
+
+4. מערכת היחסים עם זמן ושינוי
+[חיבור בין שאלה 3 (השלט), שאלה 5 (הפרק הנוכחי בספר) והגיל/מצב משפחתי — האם האדם תקוע בעבר, שוחק את עצמו בהווה או בורח לעתיד?]
+
+5. נקודת העיוורון ("מה שלא כתבת") והרווח המשני
+[ציין דבר משמעותי שחסר בתשובות (למשל רגש שלא נכתב, היעדר אנשים אחרים, היעדר מנוחה), והסבר מה האדם מרוויח ממנגנון ההגנה שלו ומה המחיר שהוא משלם היום]
+
+6. הדינמיקה שלך במערכות יחסים
+[מתוך שאלות 2 ו-4, גזור למה הנשאל/ת רגיש/ה אצל אחרים, ממי נוטה להתרחק רגשית, ואיזה סוג של נוכחות מרגיע אותו/ה]
+
+7. מסקנות פרקטיות לחיים (מה כדאי ליישם מכאן)
+[4 נקודות בולטות וממוקדות עם כותרת מודגשת לכל נקודה — יישומיות ומחוברות ישירות לציטוטים מתוך התשובות]
+
+8. שאלה אחת מציקה ("המראה הלא נוחה")
+[שאלה אחת פתוחה, חדה וישירה שמופנית אל הנשאל/ת ומבוססת על הנקודה הכי רגישה שעלתה]
+
+9. אתגר פרקטי ל-7 הימים הקרובים
+[פסקה קצרה עם ניסוי התנהגותי אחד קטן ומדויק שיאתגר את הדפוס המרכזי שזוהה]
+
+חלק ב׳: המדריך להבין את [שם פרטי] (כרטיס שיתוף לאנשים קרובים)
+
+חלק זה עוצב במיוחד לשיתוף עם חברים, בני משפחה או בני זוג. הוא מסכם את האישיות של [שם פרטי] בצורה חמה, מכבדת ומדויקת — ללא חשיפת פרטים אינטימיים מהשאלון.
+
+על קצה המזלג: מי זו/זה [שם פרטי] באמת?
+
+[פסקה חמה ומדויקת שמתמצתת את השילוב האישיותי המרכזי של הנשאל/ת בגוף שלישי, ללא חשיפת פרטים אינטימיים]
+
+4 דברים שכדאי לדעת עליו/עליה
+
+[כותרת קצרה]: [הסבר תמציתי]
+
+[כותרת קצרה]: [הסבר תמציתי]
+
+[כותרת קצרה]: [הסבר תמציתי]
+
+[כותרת קצרה]: [הסבר תמציתי]
+
+איך הכי נכון להתחבר אל [שם פרטי]?
+
+[כותרת קצרה]: [טיפ פרקטי לקשר ותקשורת]
+
+[כותרת קצרה]: [טיפ פרקטי לקשר ותקשורת]
+
+[כותרת קצרה]: [טיפ פרקטי לקשר ותקשורת]
+
+[כותרת קצרה]: [טיפ פרקטי לקשר ותקשורת]`;
 
       const payloadBase = {
         contents: [{ parts: [{ text: `נתונים אישיים (שאלון מקדים):\n${profileText}\n\nלהלן ${answers.length} התשובות של ${name}:\n\n${formattedInput}` }] }],
@@ -1936,12 +2210,34 @@
             type: 'OBJECT',
             properties: {
               archetype: { type: 'STRING' },
-              commonThread: { type: 'STRING' },
-              strengths: { type: 'ARRAY', items: { type: 'STRING' } },
-              tensions: { type: 'STRING' },
-              bottomLine: { type: 'STRING' }
+              internalParadox: { type: 'STRING' },
+              languageAndStyle: { type: 'STRING' },
+              timeAndChange: { type: 'STRING' },
+              blindSpot: { type: 'STRING' },
+              relationshipsDynamic: { type: 'STRING' },
+              practicalConclusions: { type: 'ARRAY', items: { type: 'STRING' } },
+              uncomfortableQuestion: { type: 'STRING' },
+              sevenDayChallenge: { type: 'STRING' },
+              shareCardTitle: { type: 'STRING' },
+              shareSummary: { type: 'STRING' },
+              thingsToKnow: { type: 'ARRAY', items: { type: 'STRING' } },
+              howToConnect: { type: 'ARRAY', items: { type: 'STRING' } }
             },
-            required: ['archetype', 'commonThread', 'strengths', 'tensions', 'bottomLine']
+            required: [
+              'archetype',
+              'internalParadox',
+              'languageAndStyle',
+              'timeAndChange',
+              'blindSpot',
+              'relationshipsDynamic',
+              'practicalConclusions',
+              'uncomfortableQuestion',
+              'sevenDayChallenge',
+              'shareCardTitle',
+              'shareSummary',
+              'thingsToKnow',
+              'howToConnect'
+            ]
           }
         }
       };
@@ -1949,6 +2245,18 @@
       let clientErrorReason = 'ai-failed';
       for (const model of GEMINI_MODELS) {
         try {
+          const supportsSampling = !/^gemini-(helium|4-)/.test(model.id);
+          const payload = supportsSampling
+            ? {
+                ...payloadBase,
+                generationConfig: {
+                  ...payloadBase.generationConfig,
+                  temperature: 0.9,
+                  topP: 0.95,
+                  maxOutputTokens: 3072
+                }
+              }
+            : payloadBase;
           const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model.id}:generateContent`;
           const res = await fetch(apiUrl, {
             method: 'POST',
@@ -1956,7 +2264,7 @@
               'Content-Type': 'application/json',
               'x-goog-api-key': key
             },
-            body: JSON.stringify(payloadBase)
+            body: JSON.stringify(payload)
           });
           if (!res.ok) {
             if (res.status === 400 || res.status === 401 || res.status === 403) {
@@ -2307,12 +2615,25 @@
           </div>`;
       }).join('');
 
-      const analysisSections = [
-        { id: 'commonThread', title: 'החוט המקשר', html: `<p>${escapeHtml(analysis.commonThread)}</p>` },
-        { id: 'strengths', title: 'עוצמות ומוטיבציות', html: `<ul>${(analysis.strengths || []).map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` },
-        { id: 'tensions', title: 'מנגנוני הגנה, צל ומתחים', html: `<p>${escapeHtml(analysis.tensions)}</p>` },
-        { id: 'bottomLine', title: 'בשורה התחתונה', html: `<p class="serif" style="font-size:1.12rem">${escapeHtml(analysis.bottomLine)}</p>`, bottom: true }
-      ];
+      const twoPart = isTwoPartAnalysis(analysis);
+      const analysisSections = twoPart
+        ? [
+            { id: 'internalParadox', title: '2. הפרדוקס הפנימי (הסתירה המרכזית)', html: `<p>${escapeHtml(stripMdBold(analysis.internalParadox))}</p>` },
+            { id: 'languageAndStyle', title: '3. ניתוח השפה והסגנון (איך כתבת, לא רק מה)', html: `<p>${escapeHtml(stripMdBold(analysis.languageAndStyle))}</p>` },
+            { id: 'timeAndChange', title: '4. מערכת היחסים עם זמן ושינוי', html: `<p>${escapeHtml(stripMdBold(analysis.timeAndChange))}</p>` },
+            { id: 'blindSpot', title: '5. נקודת העיוורון ("מה שלא כתבת") והרווח המשני', html: `<p>${escapeHtml(stripMdBold(analysis.blindSpot))}</p>` },
+            { id: 'relationshipsDynamic', title: '6. הדינמיקה שלך במערכות יחסים', html: `<p>${escapeHtml(stripMdBold(analysis.relationshipsDynamic))}</p>` },
+            { id: 'practicalConclusions', title: '7. מסקנות פרקטיות לחיים', html: `<ul class="titled-list">${(analysis.practicalConclusions || []).map((item) => `<li>${renderTitledItemHtml(item)}</li>`).join('')}</ul>` },
+            { id: 'uncomfortableQuestion', title: '8. שאלה אחת מציקה ("המראה הלא נוחה")', html: `<p class="serif" style="font-size:1.12rem">${escapeHtml(stripMdBold(analysis.uncomfortableQuestion))}</p>`, bottom: true },
+            { id: 'sevenDayChallenge', title: '9. אתגר פרקטי ל-7 הימים הקרובים', html: `<p>${escapeHtml(stripMdBold(analysis.sevenDayChallenge))}</p>`, bottom: true }
+          ]
+        : [
+            { id: 'commonThread', title: 'החוט המקשר', html: `<p>${escapeHtml(analysis.commonThread)}</p>` },
+            { id: 'strengths', title: 'עוצמות ומוטיבציות', html: `<ul>${(analysis.strengths || []).map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` },
+            { id: 'tensions', title: 'מנגנוני הגנה, צל ומתחים', html: `<p>${escapeHtml(analysis.tensions)}</p>` },
+            { id: 'bottomLine', title: 'בשורה התחתונה', html: `<p class="serif" style="font-size:1.12rem">${escapeHtml(analysis.bottomLine)}</p>`, bottom: true }
+          ];
+
       const analysisSectionsHtml = analysisSections.map((sec) => {
         const isOpen = !!state.openAnalysisSections[sec.id];
         return `
@@ -2329,6 +2650,36 @@
           </div>`;
       }).join('');
 
+      const firstName = cleanAnswer(state.userName) || 'חבר/ה';
+      const shareTitle = stripMdBold(analysis.shareCardTitle) || `המדריך להבין את ${firstName}`;
+      const shareCardHtml = twoPart ? `
+          <div class="part-divider"><span>חלק ב׳ · כרטיס שיתוף לאנשים קרובים</span></div>
+          <div class="share-card" id="share-card-section">
+            <div class="share-card-header">
+              <p class="share-kicker">כרטיס שיתוף · ללא חשיפת פרטים אינטימיים</p>
+              <h2 class="serif">${escapeHtml(shareTitle)}</h2>
+              <p class="part-intro" style="color:#466153">חלק זה עוצב לשיתוף עם חברים, בני משפחה או בני זוג, ומסכם את האישיות של ${escapeHtml(firstName)} בצורה חמה ומכבדת.</p>
+            </div>
+            <div class="share-section">
+              <h3>על קצה המזלג: מי זו/זה ${escapeHtml(firstName)} באמת?</h3>
+              <p>${escapeHtml(stripMdBold(analysis.shareSummary || ''))}</p>
+            </div>
+            <div class="share-section">
+              <h3>4 דברים שכדאי לדעת עליו/עליה</h3>
+              <ul class="titled-list">
+                ${(analysis.thingsToKnow || []).map((item) => `<li>${renderTitledItemHtml(item)}</li>`).join('')}
+              </ul>
+            </div>
+            <div class="share-section">
+              <h3>איך הכי נכון להתחבר אל ${escapeHtml(firstName)}?</h3>
+              <ul class="titled-list">
+                ${(analysis.howToConnect || []).map((item) => `<li>${renderTitledItemHtml(item)}</li>`).join('')}
+              </ul>
+            </div>
+            <button type="button" id="share-card-btn" class="btn btn-share-card">שתף כרטיס לאנשים קרובים</button>
+          </div>
+      ` : '';
+
       appEl.innerHTML = `
         <div class="screen-fade stack">
           <div class="center">
@@ -2340,13 +2691,16 @@
           </div>
           <div class="card gold analysis">
             <div class="center" style="border-bottom:1px solid var(--line);padding-bottom:1rem">
-              <p class="tiny" style="color:var(--gold-2)">הארכיטיפ שלך</p>
-              <h2 class="serif" style="margin:0.3rem 0 0">${escapeHtml(analysis.archetype)}</h2>
+              <p class="part-kicker">חלק א׳: הניתוח האישי והמעמיק</p>
+              <p class="tiny" style="color:var(--gold-2);margin:0.25rem 0 0">${twoPart ? '1. הארכיטיפ שלך' : 'הארכיטיפ שלך'}</p>
+              <h2 class="serif" style="margin:0.3rem 0 0">${escapeHtml(stripMdBold(analysis.archetype))}</h2>
+              ${twoPart ? '<p class="part-intro">חלק זה מיועד לקריאה אישית ואינטימית שלך בלבד.</p>' : ''}
             </div>
             <div class="analysis-sections">
               ${analysisSectionsHtml}
             </div>
           </div>
+          ${shareCardHtml}
           <div class="stack" style="padding:0;gap:0.7rem">
             <div class="rating-box">
               <p class="btn btn-green rating-title">עד כמה זה היה מדויק?</p>
@@ -2359,7 +2713,7 @@
             </div>
             <button id="toggle-guide" class="btn btn-green">מה חושפת כל אחת מ-5 השאלות? ${state.showGuide ? '▴' : '▾'}</button>
             ${state.showGuide ? `<div class="card accordion">${guideItemsHtml}</div>` : ''}
-            <button id="whatsapp-btn" class="btn btn-green">שתפו את הניתוח עם חבר/ה</button>
+            <button id="whatsapp-btn" class="btn btn-green">${twoPart ? 'שתפו את הניתוח המלא (כולל חלק א׳)' : 'שתפו את הניתוח עם חבר/ה'}</button>
             <button id="invite-btn" class="btn btn-green btn-wrap">אהבתם ? שלחו את השאלון למישהו שחשוב לכם ובקשו ממנו שישתף אתכם בניתוח שקיבל</button>
             <button id="chat-exam-btn" class="btn btn-green">בחן את הצ'אט שלך</button>
             <button id="restart-btn" class="btn btn-line">התחל מחדש</button>
@@ -2403,6 +2757,24 @@
           render();
         });
       });
+
+      const shareCardBtn = document.getElementById('share-card-btn');
+      if (shareCardBtn) {
+        shareCardBtn.addEventListener('click', async () => {
+          const cardText = formatShareCardPlain(state.userName, analysis);
+          const cardTitle = stripMdBold(analysis.shareCardTitle) || `המדריך להבין את ${state.userName}`;
+          if (navigator.share) {
+            try {
+              await navigator.share({ title: cardTitle, text: cardText });
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+            }
+          }
+          const ok = await copyTextToClipboard(cardText);
+          showToast(ok ? 'הכרטיס הועתק (חלק ב׳ בלבד)' : 'לא ניתן להעתיק כעת');
+        });
+      }
 
       const analysisShareText = buildAnalysisShareText(state.userName, analysis);
       document.getElementById('whatsapp-btn').addEventListener('click', () => {
