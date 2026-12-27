@@ -41,6 +41,22 @@
         "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 }
       },
       "required": ["key", "hash", "salt", "updatedAt", "ownerUid"]
+    },
+    "StageBSubmission": {
+      "title": "StageBSubmission",
+      "description": "Write-only Stage B dissonance questionnaire answers and depth report linked to an existing submission (admin-only read/manage).",
+      "type": "object",
+      "properties": {
+        "submissionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "questionsJson": { "type": "string", "maxLength": 20000 },
+        "answersJson": { "type": "string", "maxLength": 2000 },
+        "reportJson": { "type": "string", "maxLength": 25000 },
+        "q14Number": { "type": "number" },
+        "q14Reason": { "type": "string", "maxLength": 1000 },
+        "completedAt": { "type": "number" },
+        "createdAtServer": { "type": "string", "format": "date-time" }
+      },
+      "required": ["submissionId", "questionsJson", "answersJson", "reportJson", "q14Number", "completedAt", "createdAtServer"]
     }
   },
   "firestore": {
@@ -51,6 +67,10 @@
     "/artifacts/{appId}/public/data/ratings/{docId}": {
       "schema": { "$ref": "#/entities/AccuracyRating" },
       "description": "Write-only accuracy ratings linked to existing submissions; read/list/delete strictly restricted to the verified admin."
+    },
+    "/artifacts/{appId}/public/data/stage_b/{docId}": {
+      "schema": { "$ref": "#/entities/StageBSubmission" },
+      "description": "Write-only Stage B dissonance questionnaires and depth reports linked to existing submissions; read/list/delete strictly restricted to the verified admin."
     },
     "/artifacts/{appId}/public/data/admin_config/{docId}": {
       "schema": { "$ref": "#/entities/AdminConfig" },

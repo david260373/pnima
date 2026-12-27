@@ -1,5 +1,5 @@
-const CACHE = 'pnima-v20';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './favicon.svg'];
+const CACHE = 'pnima-v41';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './favicon.svg', './מאגרי-מילים.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));

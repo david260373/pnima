@@ -58,14 +58,48 @@ service cloud.firestore {
         && data.ownerUid is string && data.ownerUid == request.auth.uid;
     }
 
-    // Write-only drop-box for respondents; strictly read/list/delete for verified admin only
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSubmissionAnalysisUpdate(data) {
+      return data.keys().hasAll(['id', 'name', 'createdAt', 'timestamp', 'createdAtServer', 'profileJson', 'answersJson', 'analysisJson'])
+        && data.keys().hasOnly(['id', 'name', 'createdAt', 'timestamp', 'createdAtServer', 'profileJson', 'answersJson', 'analysisJson', 'ownerUid'])
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 80
+        && data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64
+        && data.timestamp is number
+        && data.createdAtServer is timestamp
+        && data.profileJson is string && data.profileJson.size() <= 4000
+        && data.answersJson is string && data.answersJson.size() <= 20000
+        && data.analysisJson is string && data.analysisJson.size() <= 30000
+        && (!('ownerUid' in data) || (data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128));
+    }
+
+    // Write-only drop-box for respondents; read/list/delete and analysisJson-only re-analysis updates strictly for verified admin only
     match /artifacts/{appId}/public/data/submissions/{docId} {
       allow get: if isAdmin() && isValidId(appId) && isValidId(docId);
       allow list: if isAdmin();
       allow create: if isValidId(appId) && isValidId(docId)
         && isValidSubmissionCreate(incoming(), docId);
-      allow update: if false;
+      allow update: if isAdmin() && isValidId(appId) && isValidId(docId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['analysisJson'])
+        && isValidSubmissionAnalysisUpdate(incoming());
       allow delete: if isAdmin() && isValidId(appId) && isValidId(docId);
+    }
+
+    function isValidStageBCreate(data, appId) {
+      return data.keys().hasAll(['submissionId', 'questionsJson', 'answersJson', 'reportJson', 'q14Number', 'completedAt', 'createdAtServer'])
+        && data.keys().hasOnly(['submissionId', 'questionsJson', 'answersJson', 'reportJson', 'q14Number', 'q14Reason', 'completedAt', 'createdAtServer'])
+        && data.submissionId is string && data.submissionId.size() > 0 && data.submissionId.size() <= 128 && data.submissionId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.questionsJson is string && data.questionsJson.size() <= 20000
+        && data.answersJson is string && data.answersJson.size() <= 2000
+        && data.reportJson is string && data.reportJson.size() <= 25000
+        && data.q14Number is number && data.q14Number >= 1 && data.q14Number <= 13
+        && (!('q14Reason' in data) || (data.q14Reason is string && data.q14Reason.size() <= 1000))
+        && data.completedAt is number
+        && data.createdAtServer is timestamp && data.createdAtServer == request.time
+        && exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/submissions/$(data.submissionId));
     }
 
     // Write-only accuracy ratings linked to an existing submissionId; admin-only read/list/delete
@@ -74,6 +108,40 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isValidId(appId) && isValidId(docId)
         && isValidRatingCreate(incoming(), appId);
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(appId) && isValidId(docId);
+    }
+
+    // Write-only Stage C (legacy field name stage_b) dissonance answers and depth reports linked to an existing submissionId; admin-only read/list/delete
+    match /artifacts/{appId}/public/data/stage_b/{docId} {
+      allow get: if isAdmin() && isValidId(appId) && isValidId(docId);
+      allow list: if isAdmin();
+      allow create: if isValidId(appId) && isValidId(docId)
+        && isValidStageBCreate(incoming(), appId);
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(appId) && isValidId(docId);
+    }
+
+    function isValidAssociationCreate(data, appId) {
+      return data.keys().hasAll(['submissionId', 'roundsJson', 'reportJson', 'avgReactionTimeMs', 'completedAt', 'createdAtServer'])
+        && data.keys().hasOnly(['submissionId', 'roundsJson', 'reportJson', 'avgReactionTimeMs', 'fastestRoundIndex', 'slowestRoundIndex', 'completedAt', 'createdAtServer'])
+        && data.submissionId is string && data.submissionId.size() > 0 && data.submissionId.size() <= 128 && data.submissionId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.roundsJson is string && data.roundsJson.size() <= 20000
+        && data.reportJson is string && data.reportJson.size() <= 25000
+        && data.avgReactionTimeMs is number && data.avgReactionTimeMs >= 0 && data.avgReactionTimeMs <= 600000
+        && (!('fastestRoundIndex' in data) || (data.fastestRoundIndex is number && data.fastestRoundIndex >= 0 && data.fastestRoundIndex <= 9))
+        && (!('slowestRoundIndex' in data) || (data.slowestRoundIndex is number && data.slowestRoundIndex >= 0 && data.slowestRoundIndex <= 9))
+        && data.completedAt is number
+        && data.createdAtServer is timestamp && data.createdAtServer == request.time
+        && exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/submissions/$(data.submissionId));
+    }
+
+    // Write-only Stage B Association Sprint rounds and depth reports linked to an existing submissionId; admin-only read/list/delete
+    match /artifacts/{appId}/public/data/associations/{docId} {
+      allow get: if isAdmin() && isValidId(appId) && isValidId(docId);
+      allow list: if isAdmin();
+      allow create: if isValidId(appId) && isValidId(docId)
+        && isValidAssociationCreate(incoming(), appId);
       allow update: if false;
       allow delete: if isAdmin() && isValidId(appId) && isValidId(docId);
     }

@@ -6,10 +6,118 @@ import { GoogleGenAI } from '@google/genai';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8080);
-const MODELS = [
-  { id: 'gemini-helium', label: 'Gemini Helium', thinkingLevel: 'high' },
-  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite', thinkingLevel: null }
+const LOCKED_MODEL = { id: 'gemini-helium', label: 'Gemini Helium', thinkingLevel: 'high' };
+const MODELS = [LOCKED_MODEL];
+const STAGE_B_REPORT_MODELS = [LOCKED_MODEL];
+const RETRY_DELAYS_MS = [2000, 4000, 6000];
+
+const WORD_BANK_FILES = [
+  path.join(ROOT, 'מאגרי-מילים.json'),
+  path.join(ROOT, 'public', 'מאגרי-מילים.json')
 ];
+function normalizeWordKey(word) {
+  return cleanText(word)
+    .replace(/[\u05BE\u2010-\u2015]/g, '-')
+    .replace(/[\u05F3\u2018\u2019]/g, "'")
+    .replace(/\s+/g, ' ');
+}
+
+let cachedWordBank = null;
+function loadWordBank() {
+  if (cachedWordBank) return cachedWordBank;
+  for (const filePath of WORD_BANK_FILES) {
+    try {
+      if (fs.existsSync(filePath)) {
+        const raw = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+        const abstracts = Array.isArray(raw?.['מופשטות']) ? raw['מופשטות'].map((w) => cleanText(w)).filter(Boolean) : [];
+        const concretes = Array.isArray(raw?.['מוחשיות']) ? raw['מוחשיות'].map((w) => cleanText(w)).filter(Boolean) : [];
+        if (abstracts.length >= 10 && concretes.length >= 16) {
+          const abstractMap = new Map();
+          const concreteMap = new Map();
+          for (const w of abstracts) {
+            if (!abstractMap.has(normalizeWordKey(w))) abstractMap.set(normalizeWordKey(w), w);
+          }
+          for (const w of concretes) {
+            if (!concreteMap.has(normalizeWordKey(w))) concreteMap.set(normalizeWordKey(w), w);
+          }
+          cachedWordBank = {
+            abstracts,
+            concretes,
+            abstractSet: new Set(abstracts),
+            concreteSet: new Set(concretes),
+            abstractMap,
+            concreteMap
+          };
+          return cachedWordBank;
+        }
+      }
+    } catch {}
+  }
+  return null;
+}
+
+function countWords(text) {
+  return String(text || '').trim().split(/\s+/).filter(Boolean).length;
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function passesStageAQualityGate(analysis) {
+  if (!analysis || typeof analysis !== 'object') return false;
+  if (!analysis.archetype || !analysis.internalParadox || !analysis.shareSummary || !analysis.shareCardTitle) return false;
+  if (!Array.isArray(analysis.thingsToKnow) || !analysis.thingsToKnow.length) return false;
+  if (!Array.isArray(analysis.howToConnect) || !analysis.howToConnect.length) return false;
+  const partAText = [
+    analysis.archetype,
+    analysis.internalParadox,
+    analysis.languageAndStyle,
+    analysis.timeAndChange,
+    analysis.blindSpot,
+    analysis.relationshipsDynamic,
+    ...(analysis.practicalConclusions || []),
+    analysis.uncomfortableQuestion,
+    analysis.sevenDayChallenge
+  ].join(' ');
+  const partBText = [
+    'חלק ב׳',
+    analysis.shareCardTitle,
+    analysis.shareSummary,
+    ...(analysis.thingsToKnow || []),
+    ...(analysis.howToConnect || [])
+  ].join(' ');
+  const fullText = `${partAText} ${partBText}`;
+  return fullText.includes('חלק ב׳') && countWords(fullText) >= 350;
+}
+
+function passesStageBQuestionsQualityGate(data) {
+  if (!data || !Array.isArray(data.questions) || data.questions.length !== 13) return false;
+  return data.questions.every((q) => cleanText(q?.prompt) && cleanText(q?.optionA) && cleanText(q?.optionB));
+}
+
+function passesStageBReportQualityGate(report) {
+  if (!report || typeof report !== 'object') return false;
+  if (
+    !report.dissonanceVerdict ||
+    !report.question14Reveal ||
+    !report.hiddenPattern ||
+    !Array.isArray(report.releaseSteps) ||
+    report.releaseSteps.length < 1 ||
+    !report.closingSentence
+  ) {
+    return false;
+  }
+  const fullText = [
+    report.dissonanceVerdict,
+    report.question14Reveal,
+    report.hiddenPattern,
+    ...report.releaseSteps,
+    report.closingSentence
+  ].join(' ');
+  if (/\//.test(fullText)) return false;
+  return countWords(fullText) >= 250;
+}
 
 const ANALYSIS_SCHEMA = {
   type: 'object',
@@ -103,6 +211,8 @@ const SYSTEM_PROMPT = `אתה פסיכולוג קליני, אנליטיקאי ע
 חלק ב׳ הוא כרטיס שיתוף המיועד לחברים, בני משפחה או בני זוג. פנה לקורא בגוף שלישי ("הוא/היא" עם שם הנשאל/ת). חובה לנסח אותו בצורה חמה, מכבדת ומדויקת — ואסור לחשוף בו תכנים אינטימיים, מיניים, פרובוקטיביים או פגיעים מדי מהשאלון.
 
 אורך ופירוט: אל תקצר ואל תדלג על אף סעיף. הפק ניתוח עשיר ומעמיק באורך כולל של כ-750 עד 950 מילים לשני החלקים יחד.
+
+כתוב בעברית תקינה ונקייה בלבד. איסור מוחלט על שילוב אותיות או תווים משפות זרות שאינן עברית או מונחים באנגלית מתוך תשובות הנשאל (ללא תווים קיריליים או ערביים).
 
 מבנה הפלט המדויק הנדרש (בעברית בלבד):
 
@@ -261,7 +371,7 @@ function normalize(parsed, modelLabel, name = '') {
     howToConnect: asList(parsed.howToConnect),
     model: modelLabel
   };
-  return analysis.archetype && analysis.internalParadox && analysis.shareSummary ? analysis : null;
+  return passesStageAQualityGate(analysis) ? analysis : null;
 }
 
 async function readJson(req) {
@@ -341,49 +451,48 @@ async function runGeminiAnalysis(body) {
 
   let lastMessage = '';
   let sawQuotaError = false;
-  for (const model of MODELS) {
+  for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
     try {
-      const request = {
-        model: model.id,
+      const interaction = await ai.interactions.create({
+        model: LOCKED_MODEL.id,
         input: userText,
         system_instruction: systemPrompt,
         store: false,
+        generation_config: { thinking_level: LOCKED_MODEL.thinkingLevel },
         response_format: {
           type: 'text',
           mime_type: 'application/json',
           schema: ANALYSIS_SCHEMA
         }
-      };
-      if (model.thinkingLevel) {
-        request.generation_config = { thinking_level: model.thinkingLevel };
-      } else {
-        request.generation_config = {
-          temperature: 0.9,
-          top_p: 0.95,
-          max_output_tokens: 3072
-        };
-      }
-      const interaction = await ai.interactions.create(request);
+      });
       const text = interaction.output_text?.trim();
-      const analysis = normalize(parseModelJson(text), model.label, name);
-      if (analysis) return { status: 200, body: analysis };
+      if (!text) {
+        lastMessage = 'Empty model output';
+        console.log('analyze-empty', LOCKED_MODEL.id, `attempt=${attempt + 1}`);
+      } else {
+        const analysis = normalize(parseModelJson(text), LOCKED_MODEL.label, name);
+        if (analysis) return { status: 200, body: analysis };
+        lastMessage = 'Quality gate failed (Stage A requires >=350 words and Part B)';
+        console.log('analyze-quality-fail', LOCKED_MODEL.id, `attempt=${attempt + 1}`, `words=${countWords(text)}`);
+      }
     } catch (err) {
       const msg = String(err && err.message ? err.message : err).slice(0, 180);
       lastMessage = msg;
-      console.log('analyze-fail', model.id, msg);
+      console.log('analyze-fail', LOCKED_MODEL.id, `attempt=${attempt + 1}`, msg);
       if (isKeyError(err)) {
         return {
           status: 400,
           body: {
             error: 'api-key-invalid',
-            message: 'Gemini API key is not valid. Please check GEMINI_API_KEY in Settings > Secrets.'
+            message: 'Gemini API key is not valid. Please check GEMINI_API_KEY in Settings > Secrets.',
+            retriesExhausted: true
           }
         };
       }
-      if (isQuotaError(err)) {
-        sawQuotaError = true;
-        continue;
-      }
+      if (isQuotaError(err)) sawQuotaError = true;
+    }
+    if (attempt < RETRY_DELAYS_MS.length) {
+      await sleep(RETRY_DELAYS_MS[attempt]);
     }
   }
   if (sawQuotaError) {
@@ -391,11 +500,834 @@ async function runGeminiAnalysis(body) {
       status: 429,
       body: {
         error: 'quota-exceeded',
-        message: 'Gemini API quota exceeded. Please try again later or select a billing-enabled API key in Settings > Secrets.'
+        message: 'Gemini API quota exceeded. Please try again later or select a billing-enabled API key in Settings > Secrets.',
+        retriesExhausted: true
       }
     };
   }
-  return { status: 502, body: { error: 'ai-failed', message: lastMessage || 'Analysis failed.' } };
+  return { status: 502, body: { error: 'ai-failed', message: lastMessage || 'Analysis failed.', retriesExhausted: true } };
+}
+
+const STAGE_B_QUESTIONS_SCHEMA = {
+  type: 'object',
+  properties: {
+    questions: {
+      type: 'array',
+      description: 'בדיוק 13 שאלות בחירה כפויה (א/ב בלבד) מחולקות ל-5 הצירים, בעברית יומיומית, פשוטה וברורה.',
+      items: {
+        type: 'object',
+        properties: {
+          id: { type: 'number', description: 'מספר השאלה בין 1 ל-13.' },
+          axis: { type: 'string', description: 'שם הציר הפסיכולוגי הקצר.' },
+          prompt: { type: 'string', description: 'שאלה קצרה, ברורה וישירה על מצב יומיומי שמובנת מיד בקריאה ראשונה.' },
+          optionA: { type: 'string', description: 'אפשרות א׳ — משפט קצר, פשוט וקונקרטי (6 עד 14 מילים), ללא סלאשים.' },
+          optionB: { type: 'string', description: 'אפשרות ב׳ — משפט קצר, פשוט וקונקרטי שמנוגד לאפשרות א׳ (6 עד 14 מילים), ללא סלאשים.' }
+        },
+        required: ['id', 'axis', 'prompt', 'optionA', 'optionB']
+      }
+    },
+    dissonanceQuestion: {
+      type: 'string',
+      description: 'שאלה 14 הקבועה: מבין כל השאלות שמעלייך — איזו שאלה הייתה לך הכי קשה לבחור בה (או הכי עוררה בך התנגדות)?'
+    }
+  },
+  required: ['questions', 'dissonanceQuestion']
+};
+
+const STAGE_B_QUESTIONS_PROMPT = `אתה פסיכולוג קליני, מומחה לניתוח השלכתי ולחשיפת דיסוננסים קוגניטיביים.
+על בסיס הפרטים האישיים וכל מידע שסופק על המשתתף, נסח 13 שאלות של בחירה כפויה בין שתי אפשרויות (א/ב) שנועדו לחשוף סתירות פנימיות, מנגנוני הגנה, פחדים ומתחים נסתרים.
+
+כללים קריטיים לניסוח הדילמות:
+
+1. איסור מוחלט על שאלות קלישאתיות או יומיומיות כלליות (כמו 'טיול בסוף שבוע' או 'פרויקט בעבודה'). כל אחת מ-13 השאלות חייבת להיות דילמה פסיכולוגית חדה, עמוקה ולא נוחה שמעוגנת ישירות במטאפורות, בתשובות הפתוחות של שלב א׳ ובתוצאות ספרינט האסוציאציות וזמני התגובה של שלב ב׳ (אם סופקו).
+
+2. איסור על שאלות כן/לא: כל שאלה חייבת להציג מתח פנימי ממשי בין שתי אפשרויות מנוגדות (א׳ מול ב׳) שקשה לבחור ביניהן — כך שאי אפשר לבחור "גם וגם".
+
+3. אפשרויות ברורות וחדות: כל אפשרות (א׳ או ב׳) תהיה משפט אחד חד, ממוקד וברור (6 עד 16 מילים) שמנוגד בבירור לאפשרות השנייה ומעגן בתוכו מחיר רגשי אמיתי.
+
+4. לשון מגדרית נקייה ללא סלאשים: התאם את כל השאלות והאפשרויות בדיוק למין המשתתף (זכר או נקבה בלבד). אסור להשתמש בסלאשים (למשל אסור לכתוב אתה/את, בוחר/ת, שלך/שלך).
+
+5. כתוב בעברית תקינה ונקייה בלבד. איסור מוחלט על אותיות או תווים זרים (קיריליים או ערביים).
+
+חלוקה ל-5 צירים פסיכולוגיים:
+
+ציר 1 (שאלות 1–3): תוצאה סופית ושליטה מול חוויה ספונטנית ואי-ודאות.
+
+ציר 2 (שאלות 4–6): שמירה על מרחב אישי וביטחון מול פתיחות, פגיעות וקרבה.
+
+ציר 3 (שאלות 7–9): להגיד את האמת הפנימית בגלוי מול להיזהר ולשמור על עצמך.
+
+ציר 4 (שאלות 10–11): להישען על מה שעבד בעבר מול לנסות דרך חדשה בהווה.
+
+ציר 5 (שאלות 12–13): מה הכי קשה לשאת בקונפליקט ואיך מגיבים ברגעי לחץ.
+
+שאלה 14 (קבועה בסוף): "מבין כל השאלות שמעלייך — איזו שאלה הייתה לך הכי קשה לבחור בה (או הכי עוררה בך התנגדות)?"
+
+אם סופקו תוצאות שלב א׳ ו/או שלב ב׳ (אסוציאציות וזמני תגובה) — עגן את הדילמות ישירות במושגים, בדימויים ובנקודות ההיסוס שעלו בהם. אם לא סופקו (משתתף שענה בגרסה קודמת וממשיך ישירות לשלב ג׳) — נסח דילמות מותאמות לגיל, למין, למצב המשפחתי ולתקציר שסופק.`;
+
+const STAGE_B_REPORT_SCHEMA = {
+  type: 'object',
+  properties: {
+    dissonanceVerdict: {
+      type: 'string',
+      description: '1. הכרעת הדיסוננס: הצלבה חדה בין מה שנכתב בשאלון הפתוח לבין מה שהבחירות הכפויות הוכיחו בפועל.'
+    },
+    question14Reveal: {
+      type: 'string',
+      description: '2. מה ששאלה 14 חשפה: ניתוח ישיר ומדויק של הסיבה לכך שהשאלה המסוימת שנבחרה הייתה הכי קשה או מעוררת התנגדות.'
+    },
+    hiddenPattern: {
+      type: 'string',
+      description: '3. הדפוס הסמוי שמנהל את הבחירות שלך: הסבר ברור על החוק הפנימי הלא-מודע שמנהל את ההתנהלות ברגעי לחץ, קרבה או אי-ודאות.'
+    },
+    releaseSteps: {
+      type: 'array',
+      items: { type: 'string' },
+      description: '4. מפת הדרכים לשחרור: בדיוק 3 פעולות קטנות, מדויקות וקונקרטיות המותאמות ישירות לבחירות שנעשו.'
+    },
+    closingSentence: {
+      type: 'string',
+      description: '5. משפט סיום חד: משפט אחד מזוקק שנשאר לאחר הקריאה.'
+    }
+  },
+  required: ['dissonanceVerdict', 'question14Reveal', 'hiddenPattern', 'releaseSteps', 'closingSentence']
+};
+
+const STAGE_B_REPORT_PROMPT = `אתה פסיכולוג קליני ואנליטיקאי עומק. משימתך היא להצליב בין כל השלבים שסופקו: התשובות הפתוחות והניתוח של שלב א׳, תוצאות ספרינט האסוציאציות וזמני התגובה של שלב ב׳ (אם סופקו), לבין 13 הבחירות הכפויות (א/ב) ושאלת ההתנגדות (שאלה 14) של שלב ג׳ — ולהפיק דוח עומק מסכם חד, כן ופרקטי שחושף את הקונפליקט הפנימי המדויק שפועל מתחת לפני השטח.
+
+הנחיות קריטיות:
+
+אל תחזור על הניתוח הראשוני ואל תפרט שאלה-אחרי-שאלה באופן יבש.
+
+חפש את הרגע שבו הבחירות הסגורות מאששות או מפילות את התדמית שעלתה בתשובות הפתוחות ובדימויים/זמני התגובה של ספרינט האסוציאציות.
+
+התייחס במפורש לשאלה 14 (השאלה שהכי עוררה התנגדות או קושי) — זוהי הנקודה שבה הדיסוננס הכי חי.
+
+כתוב בעברית טבעית, חמה וישירה בגוף שני, באורך 450–650 מילים.
+
+כתוב בגוף שני המותאם במדויק למין הנשאל/ת (זכר או נקבה בלבד). איסור מוחלט על שימוש בסלאשים (אסור לכתוב אתה/את, בחר/י, תן/תני). אסור לסכם את מספר הבחירות של א׳ מול ב׳ בצורה טכנית. חובה לצטט ישירות מהתשובות הפתוחות, מהאסוציאציות (אם סופקו) ומבחירות הדיסוננס, ולנתח לעומק את הסיבה לבחירה בשאלה 14.
+
+כתוב בעברית תקינה ונקייה בלבד. איסור מוחלט על שילוב אותיות או תווים משפות זרות שאינן עברית או מונחים באנגלית מתוך תשובות הנשאל (ללא תווים קיריליים או ערביים).
+
+מבנה הפלט הנדרש:
+
+דוח עומק (שלב ג׳): הקונפליקט המרכזי שנחשף
+
+1. הכרעת הדיסוננס
+[הצלבה חדה בין מה שנכתב בשאלון הפתוח, אסוציאציות שלב ב׳ (אם סופקו), לבין מה שהבחירות הכפויות הוכיחו בפועל]
+
+2. מה ששאלה 14 חשפה
+[ניתוח ישיר ומדויק של הסיבה לכך שהשאלה המסוימת שנבחרה הייתה הכי קשה או מעוררת התנגדות]
+
+3. הדפוס הסמוי שמנהל את הבחירות שלך
+[הסבר ברור על "החוק הפנימי" הלא-מודע שלפיו מתנהלים ברגעי לחץ, קרבה או אי-ודאות]
+
+4. מפת הדרכים לשחרור (3 צעדים מעשיים)
+[3 פעולות קטנות, מדויקות וקונקרטיות המותאמות ישירות לבחירות שנעשו]
+
+5. משפט סיום חד
+[משפט אחד מזוקק שנשאר לאחר הקריאה]`;
+
+const DEFAULT_AXIS_LABELS = [
+  'תוצאה ושליטה מול חוויה גולמית',
+  'תוצאה ושליטה מול חוויה גולמית',
+  'תוצאה ושליטה מול חוויה גולמית',
+  'הגנה ושליטה מול פגיעות וקרבה',
+  'הגנה ושליטה מול פגיעות וקרבה',
+  'הגנה ושליטה מול פגיעות וקרבה',
+  'כנות פנימית מול פחד להיחשף',
+  'כנות פנימית מול פחד להיחשף',
+  'כנות פנימית מול פחד להיחשף',
+  'העבר כעוגן מול ההווה',
+  'העבר כעוגן מול ההווה',
+  'רווח משני ודפוסי קונפליקט',
+  'רווח משני ודפוסי קונפליקט'
+];
+
+const DEFAULT_Q14 = 'מבין כל השאלות שמעלייך — איזו שאלה הייתה לך הכי קשה לבחור בה (או הכי עוררה בך התנגדות)?';
+
+function normalizeStageBQuestions(parsed, modelLabel) {
+  const rawList = Array.isArray(parsed?.questions) ? parsed.questions : [];
+  const questions = rawList
+    .map((q, i) => ({
+      id: i + 1,
+      axis: cleanText(q?.axis) || DEFAULT_AXIS_LABELS[i] || 'ציר עומק',
+      prompt: cleanText(q?.prompt),
+      optionA: cleanText(q?.optionA),
+      optionB: cleanText(q?.optionB)
+    }))
+    .filter((q) => q.prompt && q.optionA && q.optionB)
+    .slice(0, 13)
+    .map((q, i) => ({ ...q, id: i + 1 }));
+  if (questions.length < 13) return null;
+  const result = {
+    questions,
+    dissonanceQuestion: cleanText(parsed?.dissonanceQuestion) || DEFAULT_Q14,
+    model: modelLabel
+  };
+  return passesStageBQuestionsQualityGate(result) ? result : null;
+}
+
+function normalizeStageBReport(parsed, modelLabel) {
+  const report = {
+    dissonanceVerdict: cleanText(parsed?.dissonanceVerdict),
+    question14Reveal: cleanText(parsed?.question14Reveal),
+    hiddenPattern: cleanText(parsed?.hiddenPattern),
+    releaseSteps: asList(parsed?.releaseSteps).slice(0, 3),
+    closingSentence: cleanText(parsed?.closingSentence),
+    model: modelLabel
+  };
+  return passesStageBReportQualityGate(report) ? report : null;
+}
+
+function formatInitialAnalysisForPrompt(analysis) {
+  if (!analysis || typeof analysis !== 'object') return 'לא נמסר ניתוח ראשוני';
+  const practicalList = asList(analysis.practicalConclusions)
+    .map((item, i) => `${i + 1}. ${item}`)
+    .join('\n');
+  return [
+    analysis.archetype ? `1. הארכיטיפ שלך: ${cleanText(analysis.archetype)}` : '',
+    analysis.internalParadox ? `2. הפרדוקס הפנימי: ${cleanText(analysis.internalParadox)}` : '',
+    analysis.languageAndStyle ? `3. ניתוח השפה והסגנון: ${cleanText(analysis.languageAndStyle)}` : '',
+    analysis.timeAndChange ? `4. מערכת היחסים עם זמן ושינוי: ${cleanText(analysis.timeAndChange)}` : '',
+    analysis.blindSpot ? `5. נקודת העיוורון והרווח המשני: ${cleanText(analysis.blindSpot)}` : '',
+    analysis.relationshipsDynamic ? `6. הדינמיקה במערכות יחסים: ${cleanText(analysis.relationshipsDynamic)}` : '',
+    practicalList ? `7. מסקנות פרקטיות לחיים:\n${practicalList}` : '',
+    analysis.uncomfortableQuestion ? `8. שאלה אחת מציקה ("המראה הלא נוחה"): ${cleanText(analysis.uncomfortableQuestion)}` : '',
+    analysis.sevenDayChallenge ? `9. אתגר פרקטי ל-7 הימים הקרובים: ${cleanText(analysis.sevenDayChallenge)}` : '',
+    analysis.commonThread ? `החוט המקשר: ${cleanText(analysis.commonThread)}` : '',
+    analysis.tensions ? `מתחים: ${cleanText(analysis.tensions)}` : '',
+    analysis.bottomLine ? `בשורה התחתונה: ${cleanText(analysis.bottomLine)}` : ''
+  ].filter(Boolean).join('\n\n') || 'לא נמסר ניתוח ראשוני';
+}
+
+function formatProfileDetailsForPrompt(name, profile, profileText) {
+  const clean = cleanText(profileText);
+  if (clean && clean !== 'לא נמסרו נתוני פתיחה') return clean;
+  if (profile && typeof profile === 'object') {
+    const genderMap = { m: 'גבר (זכר)', male: 'גבר (זכר)', f: 'אישה (נקבה)', female: 'אישה (נקבה)', other: 'אחר' };
+    const maritalMap = { single: 'רווק', relationship: 'בזוגיות', married: 'נשוי', divorced: 'גרוש', widowed: 'אלמן', other: 'אחר' };
+    const maritalMapF = { single: 'רווקה', relationship: 'בזוגיות', married: 'נשואה', divorced: 'גרושה', widowed: 'אלמנה', other: 'אחר' };
+    const isF = profile.gender === 'f' || profile.gender === 'female';
+    const marital = (isF ? maritalMapF : maritalMap)[profile.maritalStatus] || cleanText(profile.maritalStatus);
+    const lines = [
+      `שם: ${cleanText(profile.name) || name || '—'}`,
+      `גיל: ${profile.age ? String(profile.age) : '—'}`,
+      `מין: ${genderMap[profile.gender] || cleanText(profile.gender) || '—'}`,
+      `מצב משפחתי: ${marital || '—'}`
+    ];
+    return lines.join('\n');
+  }
+  return `שם: ${name || '—'}`;
+}
+
+function formatOpenAnswersForPrompt(answers) {
+  return (Array.isArray(answers) ? answers.slice(0, 7) : []).map((item, i) => {
+    const question = cleanText(item?.question) || `שאלה ${i + 1}`;
+    const answer = cleanText(item?.answer) || 'לא נכתב';
+    const reason = cleanText(item?.reason);
+    return `שאלה ${i + 1}: ${question}\nתשובה: ${answer}${reason ? `\nנימוק/המשך: ${reason}` : ''}`;
+  }).join('\n\n');
+}
+
+async function runGeminiStructured({ systemPrompt, userText, schema, sampling, normalizeFn, logTag, models = MODELS }) {
+  const key = geminiKey();
+  if (!key) {
+    return {
+      status: 503,
+      body: {
+        error: 'api-key-missing',
+        message: 'Gemini API key is not configured. Please add a valid GEMINI_API_KEY in Settings > Secrets.'
+      }
+    };
+  }
+  const ai = new GoogleGenAI({
+    apiKey: key,
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
+  });
+  let lastMessage = '';
+  let sawQuotaError = false;
+  for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
+    try {
+      const interaction = await ai.interactions.create({
+        model: LOCKED_MODEL.id,
+        input: userText,
+        system_instruction: systemPrompt,
+        store: false,
+        generation_config: { thinking_level: LOCKED_MODEL.thinkingLevel },
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema
+        }
+      });
+      const text = interaction.output_text?.trim();
+      if (!text) {
+        lastMessage = 'Empty model output';
+        console.log(`${logTag}-empty`, LOCKED_MODEL.id, `attempt=${attempt + 1}`);
+      } else {
+        const result = normalizeFn(parseModelJson(text), LOCKED_MODEL.label);
+        if (result) return { status: 200, body: result };
+        lastMessage = 'Quality gate failed';
+        console.log(`${logTag}-quality-fail`, LOCKED_MODEL.id, `attempt=${attempt + 1}`, text.slice(0, 180));
+      }
+    } catch (err) {
+      const msg = String(err && err.message ? err.message : err).slice(0, 180);
+      lastMessage = msg;
+      console.log(`${logTag}-fail`, LOCKED_MODEL.id, `attempt=${attempt + 1}`, msg);
+      if (isKeyError(err)) {
+        return {
+          status: 400,
+          body: {
+            error: 'api-key-invalid',
+            message: 'Gemini API key is not valid. Please check GEMINI_API_KEY in Settings > Secrets.',
+            retriesExhausted: true
+          }
+        };
+      }
+      if (isQuotaError(err)) sawQuotaError = true;
+    }
+    if (attempt < RETRY_DELAYS_MS.length) {
+      await sleep(RETRY_DELAYS_MS[attempt]);
+    }
+  }
+  if (sawQuotaError) {
+    return {
+      status: 429,
+      body: {
+        error: 'quota-exceeded',
+        message: 'Gemini API quota exceeded. Please try again later or select a billing-enabled API key in Settings > Secrets.',
+        retriesExhausted: true
+      }
+    };
+  }
+  return { status: 502, body: { error: 'ai-failed', message: lastMessage || 'Request failed.', retriesExhausted: true } };
+}
+
+const ASSOCIATION_ROUNDS_SCHEMA = {
+  type: 'object',
+  properties: {
+    rounds: {
+      type: 'array',
+      description: 'בדיוק 10 סבבים מכוונים פסיכולוגית. כל מושג מופשט חייב להופיע מילה במילה מתוך רשימת מופשטות, וכל אחת מ-4 האפשרויות חייבת להופיע מילה במילה מתוך רשימת מוחשיות.',
+      items: {
+        type: 'object',
+        properties: {
+          abstract: { type: 'string', description: 'מושג מופשט מדויק מתוך רשימת מופשטות שסופקה.' },
+          options: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'בדיוק 4 מילים מוחשיות שונות בתכלית מתוך רשימת מוחשיות שסופקה.'
+          },
+          clinicalIntent: { type: 'string', description: 'למה המושג הזה נבחר (לשימוש פנימי בניתוח).' }
+        },
+        required: ['abstract', 'options', 'clinicalIntent']
+      }
+    }
+  },
+  required: ['rounds']
+};
+
+const ASSOCIATION_ROUNDS_PROMPT = `אתה פסיכולוג קליני ומומחה למבחנים השלכתיים. מטרתך היא לבנות 10 סבבי אסוציאציות מכוונים כדי להעמיק את הבנת עולמו/ה הפנימי והדיסוננסים של הנשאל/ת מתוך שלב א׳.
+חובה: אל תבחר מילים באופן רנדומלי! בחר מתוך רשימת 'מופשטות' 10 מושגים טעונים פסיכולוגית שנוגעים ישירות בסתירות, במגננות, בפחדים, ביחס לזמן ובדינמיקה הזוגית/בין-אישית שעלו בניתוח הראשוני של שלב א׳.
+לכל מושג מופשט, בחר מתוך רשימת 'מוחשיות' 4 מילים מוחשיות שונות בתכלית (לדוגמה: אחת שמייצגת שליטה/גבול/כלי, אחת שמייצגת טבע/זרימה, אחת שמייצגת בית/הגנה/חום, ואחת שמייצגת סכנה/מכשול/תנועה) — כך שכל בחירה תהיה בעלת משמעות השלכתית חדה.
+חובה: כל מילה ב-abstract חייבת להופיע מילה במילה בתוך רשימת 'מופשטות' ללא כפילויות בין הסבבים. כל אחת מ-4 המילים ב-options חייבת להופיע מילה במילה בתוך רשימת 'מוחשיות' ללא כפילויות בתוך הסבב.
+כתוב בעברית תקינה ונקייה בלבד. איסור מוחלט על אותיות או תווים זרים (קיריליים או ערביים).
+החזר JSON תקין בלבד במבנה:
+{ "rounds": [ { "abstract": "...", "options": ["...", "...", "...", "..."], "clinicalIntent": "למה המושג הזה נבחר (לשימוש פנימי בניתוח)" } ] }`;
+
+const ASSOCIATION_REPORT_SCHEMA = {
+  type: 'object',
+  properties: {
+    hiddenMetaphor: {
+      type: 'string',
+      description: '1. סיכום משמעות האסוציאציות (המטאפורה הנסתרת שלך).'
+    },
+    depthClockReading: {
+      type: 'string',
+      description: '2. קריאת שעון העומק: איפה זרמת ואיפה נעצרת? כולל ציון זמני התגובה בשניות.'
+    },
+    dissonanceDeepening: {
+      type: 'string',
+      description: '3. העמקת הדיסוננס הפנימי: הצלבה מול שלב א׳.'
+    },
+    threeInsightKeys: {
+      type: 'array',
+      items: { type: 'string' },
+      description: '4. שלוש מפתחות-תובנה מהתת-מודע: בדיוק 3 נקודות קצרות וחדות.'
+    },
+    closingSentence: {
+      type: 'string',
+      description: '5. משפט סיום מכוון: משפט אחד חד ומדויק.'
+    }
+  },
+  required: ['hiddenMetaphor', 'depthClockReading', 'dissonanceDeepening', 'threeInsightKeys', 'closingSentence']
+};
+
+const ASSOCIATION_REPORT_PROMPT = `אתה פסיכולוג קליני, אנליטיקאי עומק ומומחה לניתוח השלכתי ולזמני תגובה (מבחן האסוציאציות של יונג).
+משימתך היא לנתח את 10 האסוציאציות המכוונות של הנשאל/ת ואת זמני התגובה (reactionTimeMs), ולשלב אותן עם התובנות משלב א׳ כדי להעמיק את הבנת הדיסוננס הפנימי.
+
+כללים קריטיים:
+
+ניתוח זמני תגובה: השווה כל סבב לממוצע האישי של הנשאל/ת.
+
+זמן תגובה מהיר במיוחד מסמן אסוציאציה אינסטינקטיבית עמוקה, מוכנה וטבעית ("הגנה/רצון אוטומטי").
+
+זמן תגובה ארוך במיוחד (היסוס/בלימה) מסמן נקודת קונפליקט, עומס רגשי או מקום שבו התודעה בלמה תשובה ראשונית.
+
+העמקת הדיסוננס: הראה איפה הבחירות המוחשיות מאששות או סותרות את מה שהנשאל/ת סיפר/ה על עצמו/ה בשאלון הפתוח של שלב א׳.
+
+פנייה מדויקת: כתוב בעברית טבעית, חמה וחדה בגוף שני המותאם במדויק למין הנשאל/ת (זכר או נקבה בלבד, איסור מוחלט על סלאשים כמו אתה/את, בחר/י, ואיסור על תווים זרים קיריליים/ערביים).
+
+אורך ופירוט: 400 עד 600 מילים, עשיר בציטוטים ישירים מהמילים שנבחרו.
+
+מבנה הפלט הנדרש:
+
+דוח עומק (שלב ב׳): מפת האסוציאציות והתת-מודע
+
+1. סיכום משמעות האסוציאציות (המטאפורה הנסתרת שלך)
+[איזה דפוס, עולם דימויים או תמה משותפת חוזרים מתוך הבחירות המוחשיות שנעשו? מה אומר המכלול של 10 הדימויים על הדרך שבה הנשאל/ת תופס/ת את העולם?]
+
+2. קריאת שעון העומק: איפה זרמת ואיפה נעצרת?
+[ניתוח מדויק של 1–2 הסבבים המהירים ביותר (שליפה אינסטינקטיבית) מול 1–2 הסבבים האיטיים ביותר (היסוס/חסימה רגשית), כולל ציון זמן התגובה בשניות וההסבר הפסיכולוגי לכך]
+
+3. העמקת הדיסוננס הפנימי
+[הצלבה חדה שמראה כיצד האסוציאציות וזמני התגובה חושפים שכבה חדשה ועמוקה יותר של הקונפליקט המרכזי מתוך שלב א׳]
+
+4. שלוש מפתחות-תובנה מהתת-מודע
+[3 נקודות קצרות וחדות המסכמות את המסקנות הפרקטיות מהחיבור שבין המופשט למוחשי]
+
+5. משפט סיום מכוון
+[משפט אחד חד ומדויק שנשאר עם הנשאל/ת לאחר הקריאה]`;
+
+function resolveWordFromBank(word, exactSet, normalizedMap) {
+  const cleaned = cleanText(word);
+  if (!cleaned) return '';
+  if (exactSet.has(cleaned)) return cleaned;
+  return normalizedMap.get(normalizeWordKey(cleaned)) || '';
+}
+
+function normalizeAssociationRounds(parsed, modelLabel, wordBank) {
+  const raw = Array.isArray(parsed?.rounds) ? parsed.rounds : [];
+  if (raw.length !== 10) return null;
+  const seenAbstract = new Set();
+  const rounds = [];
+  for (const item of raw) {
+    const abs = resolveWordFromBank(item?.abstract, wordBank.abstractSet, wordBank.abstractMap);
+    const intent = cleanText(item?.clinicalIntent);
+    const opts = Array.isArray(item?.options)
+      ? item.options.map((o) => resolveWordFromBank(o, wordBank.concreteSet, wordBank.concreteMap)).filter(Boolean)
+      : [];
+    const uniqOpts = [...new Set(opts)];
+    if (!abs || seenAbstract.has(abs)) return null;
+    if (uniqOpts.length !== 4) return null;
+    if (!intent) return null;
+    seenAbstract.add(abs);
+    rounds.push({ abstract: abs, options: uniqOpts, clinicalIntent: intent });
+  }
+  return { rounds, model: modelLabel };
+}
+
+function passesAssociationReportQualityGate(report) {
+  if (!report || typeof report !== 'object') return false;
+  if (
+    !report.hiddenMetaphor ||
+    !report.depthClockReading ||
+    !report.dissonanceDeepening ||
+    !Array.isArray(report.threeInsightKeys) ||
+    report.threeInsightKeys.length < 1 ||
+    !report.closingSentence
+  ) {
+    return false;
+  }
+  const fullText = [
+    report.hiddenMetaphor,
+    report.depthClockReading,
+    report.dissonanceDeepening,
+    ...report.threeInsightKeys,
+    report.closingSentence
+  ].join(' ');
+  if (/\//.test(fullText)) return false;
+  return countWords(fullText) >= 280;
+}
+
+function normalizeAssociationReport(parsed, modelLabel) {
+  const report = {
+    hiddenMetaphor: cleanText(parsed?.hiddenMetaphor),
+    depthClockReading: cleanText(parsed?.depthClockReading),
+    dissonanceDeepening: cleanText(parsed?.dissonanceDeepening),
+    threeInsightKeys: asList(parsed?.threeInsightKeys).slice(0, 3),
+    closingSentence: cleanText(parsed?.closingSentence),
+    model: modelLabel
+  };
+  return passesAssociationReportQualityGate(report) ? report : null;
+}
+
+function formatAssociationsForPrompt(associations) {
+  if (!associations || typeof associations !== 'object') return '';
+  const rounds = Array.isArray(associations.rounds) ? associations.rounds : [];
+  if (!rounds.length) return '';
+  const times = rounds.map((r) => Number(r?.reactionTimeMs) || 0).filter((t) => t > 0);
+  const avgMs = times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : 0;
+  const lines = rounds.map((r, i) => {
+    const ms = Number(r?.reactionTimeMs) || 0;
+    const sec = (ms / 1000).toFixed(2);
+    const opts = Array.isArray(r?.options) ? r.options.join(' / ') : '';
+    return `סבב ${i + 1}: מופשט="${cleanText(r?.abstract)}" | אפשרויות=[${opts}] | נבחר="${cleanText(r?.selected)}" | זמן תגובה=${sec} שניות (${ms}ms) | כוונה קלינית: ${cleanText(r?.clinicalIntent)}`;
+  });
+  const rep = associations.report && typeof associations.report === 'object' ? associations.report : null;
+  const repLines = rep
+    ? [
+        rep.hiddenMetaphor ? `1. המטאפורה הנסתרת: ${cleanText(rep.hiddenMetaphor)}` : '',
+        rep.depthClockReading ? `2. קריאת שעון העומק: ${cleanText(rep.depthClockReading)}` : '',
+        rep.dissonanceDeepening ? `3. העמקת הדיסוננס: ${cleanText(rep.dissonanceDeepening)}` : '',
+        Array.isArray(rep.threeInsightKeys) && rep.threeInsightKeys.length ? `4. מפתחות תובנה:\n${rep.threeInsightKeys.map((k, idx) => `${idx + 1}. ${cleanText(k)}`).join('\n')}` : '',
+        rep.closingSentence ? `5. משפט סיום: ${cleanText(rep.closingSentence)}` : ''
+      ].filter(Boolean).join('\n\n')
+    : '';
+  return [
+    `ממוצע זמן תגובה אישי: ${(avgMs / 1000).toFixed(2)} שניות (${avgMs}ms)`,
+    lines.join('\n'),
+    repLines ? `\nדוח עומק של שלב ב׳ (מפת האסוציאציות):\n${repLines}` : ''
+  ].filter(Boolean).join('\n\n');
+}
+
+async function runAssociationRounds(body) {
+  const wordBank = loadWordBank();
+  if (!wordBank) {
+    return { status: 500, body: { error: 'word-bank-missing', message: 'מאגרי-מילים.json not found' } };
+  }
+  const name = cleanText(body?.name).slice(0, 60);
+  const answers = Array.isArray(body?.answers) ? body.answers.slice(0, 7).filter((a) => cleanText(a?.answer)) : [];
+  const standalone = !!body?.standalone || answers.length < 1;
+  const previousSummary = cleanText(body?.previousSummary).slice(0, 2000);
+  if (!name) {
+    return { status: 400, body: { error: 'bad-input' } };
+  }
+  const profileDetails = formatProfileDetailsForPrompt(name, body?.profile, body?.profileText);
+  const contextBlock = standalone
+    ? (previousSummary
+        ? `מצב: המשך ישיר לשלב ב׳ מגרסה קודמת (ללא התשובות הפתוחות של שלב א׳). זהו סיכום הניתוח הקודם שנמסר:\n${previousSummary}\nהתאם את 10 המושגים המופשטים ואת הדימויים המוחשיים לסיכום זה ולפרופיל האישי.`
+        : 'מצב: המשך ישיר לשלב ב׳ מגרסה קודמת (ללא תשובות שלב א׳ וללא סיכום מצורף). בחר 10 מושגים מופשטים טעונים פסיכולוגית (יחסים, שליטה, פגיעות, זמן, משמעות, ביטחון, חופש, גבול, אכזבה, קרבה) המותאמים במיוחד לגיל, למין ולמצב המשפחתי של הנשאל/ת.')
+    : `5 התשובות הפתוחות משלב א׳:\n${formatOpenAnswersForPrompt(answers)}\n\nהניתוח הראשוני (חלק א׳):\n${formatInitialAnalysisForPrompt(body?.analysis)}`;
+  const userText = [
+    `נתונים אישיים (שאלון מקדים):\n${profileDetails}`,
+    contextBlock,
+    `מאגר מילים מותר — רשימת "מופשטות" (חובה לבחור בדיוק 10 מושגים שונים מילה במילה מתוך רשימה זו):\n${JSON.stringify(wordBank.abstracts)}`,
+    `מאגר מילים מותר — רשימת "מוחשיות" (לכל סבב חובה לבחור בדיוק 4 מילים שונות בתכלית מילה במילה מתוך רשימה זו):\n${JSON.stringify(wordBank.concretes)}`,
+    'בנה כעת 10 סבבים מכוונים פסיכולוגית במדויק לפי המבנה הנדרש.'
+  ].join('\n\n');
+
+  return runGeminiStructured({
+    systemPrompt: ASSOCIATION_ROUNDS_PROMPT,
+    userText,
+    schema: ASSOCIATION_ROUNDS_SCHEMA,
+    normalizeFn: (parsed, modelLabel) => normalizeAssociationRounds(parsed, modelLabel, wordBank),
+    logTag: 'association-rounds'
+  });
+}
+
+async function runAssociationReport(body) {
+  const name = cleanText(body?.name).slice(0, 60);
+  const answers = Array.isArray(body?.answers) ? body.answers.slice(0, 7).filter((a) => cleanText(a?.answer)) : [];
+  const standalone = !!body?.standalone || answers.length < 1;
+  const previousSummary = cleanText(body?.previousSummary).slice(0, 2000);
+  const rounds = Array.isArray(body?.rounds) ? body.rounds.slice(0, 10) : [];
+  if (!name || rounds.length !== 10 || !rounds.every((r) => cleanText(r?.abstract) && cleanText(r?.selected))) {
+    return { status: 400, body: { error: 'bad-input', message: 'חסרים נתונים להפקת דוח ספרינט האסוציאציות.' } };
+  }
+  const effectiveVoice = body?.voice === 'f' || body?.profile?.gender === 'f' ? 'f' : (body?.voice === 'n' ? 'n' : 'm');
+  const voiceLine = effectiveVoice === 'f'
+    ? 'פנה אל הנשאלת בלשון נקבה בלבד (את, שלך, בחרת, נעצרת, זרמת). איסור מוחלט על סלאשים.'
+    : effectiveVoice === 'n'
+      ? 'פנה בשם הפרטי ובגוף שני אחיד ללא סלאשים.'
+      : 'פנה אל הנשאל בלשון זכר בלבד (אתה, שלך, בחרת, נעצרת, זרמת). איסור מוחלט על סלאשים.';
+
+  const times = rounds.map((r) => Number(r?.reactionTimeMs) || 0).filter((t) => t > 0);
+  const avgMs = times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : 0;
+  let fastestIdx = 0;
+  let slowestIdx = 0;
+  rounds.forEach((r, i) => {
+    const t = Number(r?.reactionTimeMs) || 0;
+    if (t > 0 && t < (Number(rounds[fastestIdx]?.reactionTimeMs) || Infinity)) fastestIdx = i;
+    if (t > (Number(rounds[slowestIdx]?.reactionTimeMs) || 0)) slowestIdx = i;
+  });
+
+  const roundLines = rounds.map((r, i) => {
+    const ms = Math.max(0, Math.round(Number(r?.reactionTimeMs) || 0));
+    const sec = (ms / 1000).toFixed(2);
+    const diffMs = avgMs ? ms - avgMs : 0;
+    const diffLabel = diffMs <= -300 ? 'מהיר מהממוצע' : (diffMs >= 300 ? 'איטי מהממוצע (היסוס)' : 'קרוב לממוצע');
+    const opts = Array.isArray(r?.options) ? r.options.map((o) => cleanText(o)).join(', ') : '';
+    return `סבב ${i + 1}: מושג מופשט="${cleanText(r?.abstract)}" | 4 אפשרויות=[${opts}] | הבחירה="${cleanText(r?.selected)}" | זמן תגובה=${sec} שניות (${ms}ms — ${diffLabel}) | clinicalIntent="${cleanText(r?.clinicalIntent)}"`;
+  }).join('\n');
+
+  const profileDetails = formatProfileDetailsForPrompt(name, body?.profile, body?.profileText);
+  const reportContextBlock = standalone
+    ? (previousSummary
+        ? `מצב: המשך ישיר לשלב ב׳ מגרסה קודמת (ללא התשובות הפתוחות של שלב א׳). סיכום הניתוח הקודם שנמסר:\n${previousSummary}\nהצלב בין סיכום זה לבין 10 האסוציאציות וזמני התגובה, ואל תמציא ציטוטים משאלות שלא סופקו.`
+        : 'מצב: המשך ישיר לשלב ב׳ מגרסה קודמת (ללא תשובות שלב א׳ וללא סיכום מצורף). התמקד בעומק ב-10 האסוציאציות המוחשיות ובפערי זמני התגובה (המהיר ביותר מול האיטי ביותר מול הממוצע האישי), ואל תמציא ציטוטים משלב א׳.')
+    : `5 התשובות הפתוחות (שלב א׳):\n${formatOpenAnswersForPrompt(answers)}\n\nהניתוח הראשוני המלא (שלב א׳ — חלק א׳):\n${formatInitialAnalysisForPrompt(body?.analysis)}`;
+  const userText = [
+    `הנחיית לשון מחייבת: ${voiceLine}`,
+    `שם: ${name}`,
+    `פרטים אישיים:\n${profileDetails}`,
+    reportContextBlock,
+    `סטטיסטיקת זמני תגובה (שלב ב׳):\nממוצע אישי: ${(avgMs / 1000).toFixed(2)} שניות (${avgMs}ms)\nהסבב המהיר ביותר: סבב ${fastestIdx + 1} ("${cleanText(rounds[fastestIdx]?.abstract)}" -> "${cleanText(rounds[fastestIdx]?.selected)}", ${((Number(rounds[fastestIdx]?.reactionTimeMs) || 0) / 1000).toFixed(2)} שניות)\nהסבב האיטי ביותר: סבב ${slowestIdx + 1} ("${cleanText(rounds[slowestIdx]?.abstract)}" -> "${cleanText(rounds[slowestIdx]?.selected)}", ${((Number(rounds[slowestIdx]?.reactionTimeMs) || 0) / 1000).toFixed(2)} שניות)`,
+    `תוצאות 10 הסבבים (שלב ב׳):\n${roundLines}`,
+    'הפק כעת את דוח העומק של שלב ב׳ (מפת האסוציאציות והתת-מודע) באורך 400–600 מילים, עשיר בציטוטים ישירים וללא סלאשים.'
+  ].join('\n\n');
+
+  return runGeminiStructured({
+    systemPrompt: ASSOCIATION_REPORT_PROMPT,
+    userText,
+    schema: ASSOCIATION_REPORT_SCHEMA,
+    normalizeFn: normalizeAssociationReport,
+    logTag: 'association-report'
+  });
+}
+
+async function runStageBQuestions(body) {
+  const name = cleanText(body?.name).slice(0, 60);
+  const answers = Array.isArray(body?.answers) ? body.answers.slice(0, 7).filter((a) => cleanText(a?.answer)) : [];
+  const standalone = !!body?.standaloneStageB;
+  const previousSummary = cleanText(body?.previousSummary).slice(0, 2000);
+  if (!name || (!standalone && answers.length < 1)) return { status: 400, body: { error: 'bad-input' } };
+  const effectiveVoice = body?.voice === 'f' || body?.profile?.gender === 'f' ? 'f' : (body?.voice === 'n' ? 'n' : 'm');
+  const voiceLine = effectiveVoice === 'f'
+    ? 'כתוב בלשון נקבה בלבד (את, שלך, מעדיפה, בוחרת). אסור להשתמש בסלאשים.'
+    : effectiveVoice === 'n'
+      ? 'כתוב בניסוח כללי נקי ללא סלאשים.'
+      : 'כתוב בלשון זכר בלבד (אתה, שלך, מעדיף, בוחר). אסור להשתמש בסלאשים.';
+  const profileDetails = formatProfileDetailsForPrompt(name, body?.profile, body?.profileText);
+  const parts = [
+    `הנחיית לשון מחייבת: ${voiceLine}`,
+    `שם: ${name}`,
+    `נתונים אישיים (שאלון מקדים):\n${profileDetails}`
+  ];
+  if (answers.length > 0) {
+    parts.push(`5 התשובות הפתוחות (שלב א׳):\n${formatOpenAnswersForPrompt(answers)}`);
+    parts.push(`הניתוח הראשוני (שלב א׳):\n${formatInitialAnalysisForPrompt(body?.analysis)}`);
+  } else {
+    parts.push('הקשר: המשתתף כבר מילא את השאלון הראשוני בגרסה הקודמת וממשיך כעת ישירות לשלב ג׳.');
+    if (previousSummary) parts.push(`תקציר מהניתוח הקודם או כמה מילים שכתב על עצמו:\n${previousSummary}`);
+  }
+  const assocSummary = formatAssociationsForPrompt(body?.associations);
+  if (assocSummary) {
+    parts.push(`תוצאות ספרינט האסוציאציות וזמני התגובה (שלב ב׳):\n${assocSummary}`);
+  }
+  parts.push('צור עכשיו בדיוק 13 שאלות בחירה כפויה (א/ב) חדות ולא קלישאתיות לפי 5 הצירים + את שאלה 14 (שלב ג׳), המעוגנות בכל השלבים שסופקו.');
+
+  return runGeminiStructured({
+    systemPrompt: STAGE_B_QUESTIONS_PROMPT,
+    userText: parts.join('\n\n'),
+    schema: STAGE_B_QUESTIONS_SCHEMA,
+    sampling: { temperature: 0.82, top_p: 0.95, max_output_tokens: 2048 },
+    normalizeFn: normalizeStageBQuestions,
+    logTag: 'stage-c-questions'
+  });
+}
+
+async function runStageBReport(body) {
+  const name = cleanText(body?.name).slice(0, 60);
+  const rawAnswers = Array.isArray(body?.answers) ? body.answers.slice(0, 7) : [];
+  const answers = rawAnswers.filter((a) => cleanText(a?.answer));
+  const standalone = !!body?.standaloneStageB;
+  const previousSummary = cleanText(body?.previousSummary).slice(0, 2000);
+  const questions = Array.isArray(body?.questions) ? body.questions.slice(0, 13) : [];
+  const stageBAnswers = Array.isArray(body?.stageBAnswers) ? body.stageBAnswers.slice(0, 13) : [];
+  const q14Number = Number(body?.q14Number);
+  if (!name || (!standalone && answers.length < 1) || questions.length < 13 || stageBAnswers.length < 13 || !Number.isInteger(q14Number) || q14Number < 1 || q14Number > 13) {
+    return { status: 400, body: { error: 'bad-input', message: 'חסרים נתונים להפקת דוח העומק.' } };
+  }
+  const effectiveVoice = body?.voice === 'f' || body?.profile?.gender === 'f' ? 'f' : (body?.voice === 'n' ? 'n' : 'm');
+  const isF = effectiveVoice === 'f';
+  const profileDetails = formatProfileDetailsForPrompt(name, body?.profile, body?.profileText);
+  const voiceLine = effectiveVoice === 'f'
+    ? 'פנה אל הנשאלת בלשון נקבה בלבד (את, שלך, בוחרת, נמצאת). אסור להשתמש בסלאשים.'
+    : effectiveVoice === 'n'
+      ? 'פנה בשם הפרטי ובגוף שני אחיד ללא סלאשים.'
+      : 'פנה אל הנשאל בלשון זכר בלבד (אתה, שלך, בוחר, נמצא). אסור להשתמש בסלאשים.';
+  const q14Reason = cleanText(body?.q14Reason).slice(0, 600);
+
+  const forcedSummary = questions.map((q, i) => {
+    const choice = stageBAnswers[i] === 'B' ? 'B' : 'A';
+    const chosenText = choice === 'A' ? cleanText(q.optionA) : cleanText(q.optionB);
+    const otherText = choice === 'A' ? cleanText(q.optionB) : cleanText(q.optionA);
+    const skippedLabel = isF ? 'ויתרה על' : 'ויתר על';
+    return `שאלה ${i + 1} (${cleanText(q.axis) || DEFAULT_AXIS_LABELS[i]}): ${cleanText(q.prompt)}\n  א׳: ${cleanText(q.optionA)}\n  ב׳: ${cleanText(q.optionB)}\n  >> הבחירה שנעשתה: ${choice === 'A' ? 'א׳' : 'ב׳'} — "${chosenText}" (${skippedLabel}: "${otherText}")`;
+  }).join('\n\n');
+
+  const q14Obj = questions[q14Number - 1];
+  const q14ChoiceLetter = stageBAnswers[q14Number - 1] === 'B' ? 'ב׳' : 'א׳';
+  const q14ChoiceText = stageBAnswers[q14Number - 1] === 'B' ? cleanText(q14Obj?.optionB) : cleanText(q14Obj?.optionA);
+  const q14Text = [
+    `השאלה שהכי עוררה קושי או התנגדות: שאלה ${q14Number} — ${cleanText(q14Obj?.prompt)}`,
+    `האפשרות שנבחרה בה: ${q14ChoiceLetter} — "${q14ChoiceText}"`,
+    q14Reason
+      ? `הסיבה שנכתבה למה דווקא שאלה זו: "${q14Reason}"`
+      : (isF ? 'לא הוסיפה הסבר מילולי לשאלה זו.' : 'לא הוסיף הסבר מילולי לשאלה זו.')
+  ].join('\n');
+
+  const contextParts = [
+    `הנחיית לשון מחייבת: ${voiceLine}`,
+    `שם: ${name}`,
+    `פרטים אישיים (שם, גיל, מין, מצב משפחתי):\n${profileDetails}`
+  ];
+  if (answers.length > 0) {
+    contextParts.push(`כל 5 התשובות הפתוחות:\n${formatOpenAnswersForPrompt(answers)}`);
+    contextParts.push(`הניתוח הראשוני המלא (חלק א׳):\n${formatInitialAnalysisForPrompt(body?.analysis)}`);
+  } else {
+    contextParts.push(
+      previousSummary
+        ? `מצב: המשך ישיר לשלב ג׳ מגרסה קודמת (ללא התשובות הפתוחות). זה התקציר שנמסר מהניתוח הקודם:\n${previousSummary}\nהצלב בין התקציר שנמסר לבין 13 הבחירות הסגורות ושאלה 14.`
+        : 'מצב: המשך ישיר לשלב ג׳ מגרסה קודמת (ללא התשובות הפתוחות וללא הניתוח הראשוני). צטט ישירות מתוך נוסח 13 בחירות הדיסוננס ומנימוק שאלה 14, ואל תמציא ציטוטים מחלק א׳.'
+    );
+  }
+  const assocSummary = formatAssociationsForPrompt(body?.associations);
+  if (assocSummary) {
+    contextParts.push(`תוצאות ספרינט האסוציאציות, זמני התגובה ודוח העומק (שלב ב׳):\n${assocSummary}`);
+  }
+  contextParts.push(`כל 13 הבחירות הסגורות (נוסח השאלה והטקסט המלא של האפשרות שנבחרה — שלב ג׳):\n${forcedSummary}`);
+  contextParts.push(`שאלה 14 (שאלת ההתנגדות + הסיבה):\n${q14Text}`);
+
+  return runGeminiStructured({
+    systemPrompt: STAGE_B_REPORT_PROMPT,
+    userText: contextParts.join('\n\n'),
+    schema: STAGE_B_REPORT_SCHEMA,
+    sampling: { temperature: 0.82, top_p: 0.95, max_output_tokens: 2560 },
+    normalizeFn: normalizeStageBReport,
+    logTag: 'stage-c-report',
+    models: STAGE_B_REPORT_MODELS
+  });
+}
+
+const CONNECTION_REPORT_SCHEMA = {
+  type: 'object',
+  properties: {
+    connectionTitle: {
+      type: 'string',
+      description: 'שם החיבור (כותרת פואטית): 2–5 מילים בלבד.'
+    },
+    sharedDynamic: {
+      type: 'string',
+      description: '1. הדינמיקה המשותפת: פסקה אחת עשירה שמסבירה מה נוצר כששני העולמות האלה נפגשים, עם ציטוטים ישירים מתשובות שניהם.'
+    },
+    complementStrengths: {
+      type: 'array',
+      items: { type: 'string' },
+      description: '2. איפה אתם משלימים ומעצימים זה את זה: בדיוק 3 נקודות חוזק המבוססות על התשובות ועל ציטוטים ישירים של שניהם, בפורמט "כותרת קצרה: הסבר מעמיק".'
+    },
+    frictionPoint: {
+      type: 'string',
+      description: '3. מוקד החיכוך הצפוי ("נקודת ההתנגשות"): הסבר רגיש, כן ומעשי על איפה ההגנות של א׳ עלולות להפעיל את ההגנות של ב׳, עם ציטוטים ישירים מתשובות שניהם.'
+    },
+    communicationGuideForA: {
+      type: 'string',
+      description: '4. מדריך תקשורת הדדי — מה אדם א׳ צריך לזכור כשהוא מדבר עם אדם ב׳ (מעשי, ישיר וחם, מותאם למין של א׳).'
+    },
+    communicationGuideForB: {
+      type: 'string',
+      description: '4. מדריך תקשורת הדדי — מה אדם ב׳ צריך לזכור כשהוא מדבר עם אדם א׳ (מעשי, ישיר וחם, מותאם למין של ב׳).'
+    }
+  },
+  required: [
+    'connectionTitle',
+    'sharedDynamic',
+    'complementStrengths',
+    'frictionPoint',
+    'communicationGuideForA',
+    'communicationGuideForB'
+  ]
+};
+
+function buildConnectionSystemPrompt(nameA, nameB) {
+  return `אתה פסיכולוג מערכות יחסים ואנליטיקאי עומק. נתח את החיבור שבין ${nameA} ל${nameB} על בסיס התשובות ההשלכתיות של שניהם. חפש איפה העולמות שלהם משלימים זה את זה, ואיפה המנגנונים שלהם עלולים להתנגש (מוקדי חיכוך). השתמש בשפה חמה, כנה ומעשית בעברית בלבד, עם ציטוטים ישירים מתשובות שניהם.
+
+מבנה דוח החיבור הנדרש:
+- שם החיבור (כותרת פואטית): 2–5 מילים בלבד.
+- 1. הדינמיקה המשותפת: פסקה אחת שמסבירה מה נוצר כששני העולמות האלה נפגשים.
+- 2. איפה אתם משלימים ומעצימים זה את זה: 3 נקודות חוזק המבוססות על התשובות (בפורמט "כותרת קצרה: הסבר").
+- 3. מוקד החיכוך הצפוי ("נקודת ההתנגשות"): הסבר רגיש וכנה על איפה ההגנות של ${nameA} עלולות להפעיל את ההגנות של ${nameB}.
+- 4. מדריך תקשורת הדדי: מה כל אחד מהם צריך לזכור כשהוא מדבר עם השני (שדה נפרד ומותאם לכל אחד מהשניים, עם פנייה נקייה המותאמת למינו של כל אחד מהם ללא סלאשים).`;
+}
+
+function normalizeConnectionReport(parsed, modelLabel, nameA, nameB) {
+  const report = {
+    connectionTitle: cleanText(parsed?.connectionTitle),
+    sharedDynamic: cleanText(parsed?.sharedDynamic),
+    complementStrengths: asList(parsed?.complementStrengths).slice(0, 3),
+    frictionPoint: cleanText(parsed?.frictionPoint),
+    communicationGuideForA: cleanText(parsed?.communicationGuideForA),
+    communicationGuideForB: cleanText(parsed?.communicationGuideForB),
+    nameA,
+    nameB,
+    model: modelLabel
+  };
+  if (
+    !report.connectionTitle ||
+    !report.sharedDynamic ||
+    report.complementStrengths.length < 1 ||
+    !report.frictionPoint ||
+    !report.communicationGuideForA ||
+    !report.communicationGuideForB
+  ) {
+    return null;
+  }
+  return report;
+}
+
+function formatAnalysisSummaryForConnection(analysis) {
+  if (!analysis || typeof analysis !== 'object') return 'לא נמסר ניתוח';
+  return [
+    analysis.archetype ? `ארכיטיפ: ${cleanText(analysis.archetype)}` : '',
+    analysis.internalParadox ? `הפרדוקס הפנימי: ${cleanText(analysis.internalParadox)}` : '',
+    analysis.blindSpot ? `נקודת עיוורון והגנות: ${cleanText(analysis.blindSpot)}` : '',
+    analysis.relationshipsDynamic ? `דינמיקה במערכות יחסים: ${cleanText(analysis.relationshipsDynamic)}` : '',
+    analysis.shareSummary ? `תקציר אישיותי: ${cleanText(analysis.shareSummary)}` : '',
+    analysis.commonThread ? `החוט המקשר: ${cleanText(analysis.commonThread)}` : '',
+    analysis.tensions ? `מתחים: ${cleanText(analysis.tensions)}` : '',
+    analysis.bottomLine ? `בשורה התחתונה: ${cleanText(analysis.bottomLine)}` : ''
+  ].filter(Boolean).join('\n') || 'לא נמסר ניתוח';
+}
+
+function formatPersonBlockForConnection(label, person) {
+  const name = cleanText(person?.name).slice(0, 60);
+  const profileDetails = formatProfileDetailsForPrompt(name, person?.profile, person?.profileText);
+  const answersText = formatOpenAnswersForPrompt(person?.answers);
+  const analysisSummary = formatAnalysisSummaryForConnection(person?.analysis);
+  return [
+    `=== ${label}: ${name} ===`,
+    `פרטים אישיים:\n${profileDetails}`,
+    `5 התשובות הפתוחות:\n${answersText || 'לא נמסרו תשובות פתוחות'}`,
+    `תמצית הניתוח:\n${analysisSummary}`
+  ].join('\n\n');
+}
+
+async function runConnectionReport(body) {
+  const personA = body?.personA;
+  const personB = body?.personB;
+  const nameA = cleanText(personA?.name).slice(0, 60);
+  const nameB = cleanText(personB?.name).slice(0, 60);
+  if (!nameA || !nameB) {
+    return { status: 400, body: { error: 'bad-input', message: 'יש לבחור שני נשאלים להפקת דוח החיבור.' } };
+  }
+  const userText = [
+    `הפק דוח חיבור והתאמה מעמיק בין ${nameA} (אדם א׳) לבין ${nameB} (אדם ב׳).`,
+    formatPersonBlockForConnection('אדם א׳', personA),
+    formatPersonBlockForConnection('אדם ב׳', personB),
+    'הקפד לשלב ציטוטים ישירים מתשובות שניהם בכל החלקים המרכזיים, ולנסח בעברית חמה, כנה ומעשית בלבד.'
+  ].join('\n\n');
+
+  return runGeminiStructured({
+    systemPrompt: buildConnectionSystemPrompt(nameA, nameB),
+    userText,
+    schema: CONNECTION_REPORT_SCHEMA,
+    sampling: { temperature: 0.9, top_p: 0.95, max_output_tokens: 2560 },
+    normalizeFn: (parsed, modelLabel) => normalizeConnectionReport(parsed, modelLabel, nameA, nameB),
+    logTag: 'connection-report',
+    models: STAGE_B_REPORT_MODELS
+  });
 }
 
 function safeFile(urlPath) {
@@ -423,6 +1355,67 @@ const server = http.createServer(async (req, res) => {
         return send(res, 400, { error: 'bad-json' });
       }
       const result = await runGeminiAnalysis(body);
+      return send(res, result.status, result.body);
+    }
+
+    if (url.pathname === '/api/word-bank' && req.method === 'GET') {
+      const wb = loadWordBank();
+      if (!wb) return send(res, 404, { error: 'word-bank-missing' });
+      return send(res, 200, { 'מופשטות': wb.abstracts, 'מוחשיות': wb.concretes });
+    }
+
+    if (url.pathname === '/api/associations/rounds' && req.method === 'POST') {
+      let body;
+      try {
+        body = await readJson(req);
+      } catch {
+        return send(res, 400, { error: 'bad-json' });
+      }
+      const result = await runAssociationRounds(body);
+      return send(res, result.status, result.body);
+    }
+
+    if (url.pathname === '/api/associations/analyze' && req.method === 'POST') {
+      let body;
+      try {
+        body = await readJson(req);
+      } catch {
+        return send(res, 400, { error: 'bad-json' });
+      }
+      const result = await runAssociationReport(body);
+      return send(res, result.status, result.body);
+    }
+
+    if (url.pathname === '/api/stage-b/questions' && req.method === 'POST') {
+      let body;
+      try {
+        body = await readJson(req);
+      } catch {
+        return send(res, 400, { error: 'bad-json' });
+      }
+      const result = await runStageBQuestions(body);
+      return send(res, result.status, result.body);
+    }
+
+    if (url.pathname === '/api/stage-b/analyze' && req.method === 'POST') {
+      let body;
+      try {
+        body = await readJson(req);
+      } catch {
+        return send(res, 400, { error: 'bad-json' });
+      }
+      const result = await runStageBReport(body);
+      return send(res, result.status, result.body);
+    }
+
+    if (url.pathname === '/api/admin/connection' && req.method === 'POST') {
+      let body;
+      try {
+        body = await readJson(req);
+      } catch {
+        return send(res, 400, { error: 'bad-json' });
+      }
+      const result = await runConnectionReport(body);
       return send(res, result.status, result.body);
     }
 
