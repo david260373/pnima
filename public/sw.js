@@ -1,4 +1,4 @@
-const CACHE = 'pnima-v41';
+const CACHE = 'pnima-v44';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './favicon.svg', './מאגרי-מילים.json'];
 
 self.addEventListener('install', (event) => {

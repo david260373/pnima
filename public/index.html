@@ -2653,14 +2653,14 @@
       const rep = assoc.report;
       if (rep && typeof rep === 'object') {
         lines.push('');
-        lines.push('--- דוח עומק (שלב ב׳): מפת האסוציאציות והתת-מודע ---');
-        if (rep.hiddenMetaphor) lines.push(`\n1. סיכום משמעות האסוציאציות (המטאפורה הנסתרת שלך)\n${stripMdBold(rep.hiddenMetaphor)}`);
-        if (rep.depthClockReading) lines.push(`\n2. קריאת שעון העומק: איפה זרמת ואיפה נעצרת?\n${stripMdBold(rep.depthClockReading)}`);
-        if (rep.dissonanceDeepening) lines.push(`\n3. העמקת הדיסוננס הפנימי\n${stripMdBold(rep.dissonanceDeepening)}`);
+        lines.push('--- דוח עומק (שלב ב׳): מה שהתת-מודע חשף ---');
+        if (rep.hiddenMetaphor) lines.push(`\n1. השפה הסמויה של הבחירות שלך (המשמעות שמעבר לדימויים)\n${stripMdBold(rep.hiddenMetaphor)}`);
+        if (rep.depthClockReading) lines.push(`\n2. שעון העומק: איפה פעלת על אוטומט ואיפה נדלקה נורה אדומה?\n${stripMdBold(rep.depthClockReading)}`);
+        if (rep.dissonanceDeepening) lines.push(`\n3. הדיסוננסים שכדאי לתת להם תשומת לב\n${stripMdBold(rep.dissonanceDeepening)}`);
         if (Array.isArray(rep.threeInsightKeys) && rep.threeInsightKeys.length) {
-          lines.push(`\n4. שלוש מפתחות-תובנה מהתת-מודע\n${rep.threeInsightKeys.map((s, i) => `${i + 1}. ${stripMdBold(s)}`).join('\n')}`);
+          lines.push(`\n4. שלוש תובנות פרקטיות מתחת לפני השטח\n${rep.threeInsightKeys.map((s, i) => `${i + 1}. ${stripMdBold(s)}`).join('\n')}`);
         }
-        if (rep.closingSentence) lines.push(`\n5. משפט סיום מכוון\n${stripMdBold(rep.closingSentence)}`);
+        if (rep.closingSentence) lines.push(`\n5. השאלה שמובילה אל שלב ג׳\n${stripMdBold(rep.closingSentence)}`);
       }
       return lines.join('\n').trim();
     }
@@ -4082,6 +4082,7 @@
               <p id="profile-error" class="error hidden">יש למלא שם, גיל, מין ומצב משפחתי כדי להתחיל.</p>
               <button id="start-btn" class="btn btn-gold" style="width:100%;margin-top:1rem">${draftReady ? 'המשך מהמקום שעצרת' : 'התחל את המסע'}</button>
               <button id="direct-assoc-btn" type="button" class="btn btn-assoc btn-wrap" style="width:100%;margin-top:0.65rem">עניתי בגרסה הקודמת — מעבר ישיר לספרינט האסוציאציות</button>
+              <p id="direct-assoc-error" class="error hidden" style="text-align:center;margin-top:0.55rem">אין תוצאות קודמות, עליך לענות על השאלון הראשון תחילה.</p>
               ${draftReady ? '<button id="discard-draft-btn" type="button" class="btn-text" style="width:100%;margin-top:0.7rem">התחל מחדש בלי התשובות השמורות</button>' : ''}
             </div>
           </div>
@@ -4162,20 +4163,41 @@
       };
       document.getElementById('start-btn').addEventListener('click', handleStart);
       document.getElementById('direct-assoc-btn').addEventListener('click', () => {
-        state.profile.name = nameInput.value;
-        state.profile.age = ageInput.value;
-        state.userName = nameInput.value.trim();
-        if (!profileComplete() && !state.isAdminAuthenticated) {
-          profileError.classList.remove('hidden');
-          if (!state.profile.name.trim()) nameInput.focus();
-          else if (parsedAge() === null || parsedAge() < 16 || parsedAge() > 120) ageInput.focus();
+        if (state.analyzing) return;
+        const deviceStageARecords = getMyDeviceRecords().filter(
+          (r) => !r.assocOnly && !r.analysis?.assocOnly && !r.stageBOnly && r.analysis
+        );
+        const savedRecord = (state.currentRecordId && deviceStageARecords.find((r) => r.id === state.currentRecordId))
+          || deviceStageARecords.find((r) => !r.associations?.report)
+          || deviceStageARecords[0];
+
+        if (savedRecord) {
+          state.adminPreviewMode = false;
+          const profile = savedRecord.profile && typeof savedRecord.profile === 'object'
+            ? { ...blankProfile(), ...savedRecord.profile }
+            : blankProfile();
+          if (!profile.name && savedRecord.name) profile.name = savedRecord.name;
+          state.userName = savedRecord.name || profile.name || '';
+          state.profile = profile;
+          state.answers = Array.isArray(savedRecord.answers) ? savedRecord.answers.map((a) => ({ ...a })) : blankAnswers();
+          state.currentAnalysis = savedRecord.analysis;
+          state.currentRecordId = savedRecord.id;
+          state.accuracyRating = normalizeRating(savedRecord.accuracyRating);
+          state.associations = savedRecord.associations || null;
+          state.assocStandalone = false;
+          state.assocPreviousSummary = '';
+          state.stageB = savedRecord.stageB || null;
+          state.stageBStandalone = false;
+          state.stageBPreviousSummary = '';
+          state.voice = voiceFromGender(profile.gender);
+          state.openedFromMyResults = true;
+          startAssociationFlow({ standalone: false });
           return;
         }
-        state.assocStandalone = true;
-        state.stageBStandalone = true;
-        state.screen = 'assoc-direct';
-        persistDraft();
-        render();
+
+        const directAssocError = document.getElementById('direct-assoc-error');
+        if (directAssocError) directAssocError.classList.remove('hidden');
+        showToast('אין תוצאות קודמות, עליך לענות על השאלון הראשון תחילה.');
       });
       nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleStart(); });
       const discardBtn = document.getElementById('discard-draft-btn');
@@ -5037,33 +5059,33 @@
       appEl.innerHTML = `
         <div class="screen-fade stack">
           <div class="center">
-            <span class="badge ok">שלב ב׳ · מפת האסוציאציות AI (${escapeHtml(rep.model || 'Gemini Helium')})</span>
+            <span class="badge ok">שלב ב׳ · מה שהתת-מודע חשף (${escapeHtml(rep.model || 'Gemini Helium')})</span>
             <h1 class="title" style="font-size:clamp(1.55rem,4.8vw,2.1rem);color:#153845">דוח עומק (שלב ב׳)</h1>
-            <p class="tiny">מפת האסוציאציות והתת-מודע של ${escapeHtml(state.userName)}${avgMs ? ` · ממוצע תגובה ${(avgMs / 1000).toFixed(2)} שנ׳` : ''}</p>
+            <p class="tiny">מה שהתת-מודע חשף אצל ${escapeHtml(state.userName)}${avgMs ? ` · ממוצע תגובה ${(avgMs / 1000).toFixed(2)} שנ׳` : ''}</p>
           </div>
           <div class="assoc-card">
             <div class="assoc-header">
               <p class="assoc-kicker">שלב ב׳ · מבחן האסוציאציות וזמני התגובה</p>
-              <h2 class="serif">מפת האסוציאציות והתת-מודע</h2>
+              <h2 class="serif">מה שהתת-מודע חשף</h2>
             </div>
             <div class="assoc-section">
-              <h3>1. סיכום משמעות האסוציאציות (המטאפורה הנסתרת שלך)</h3>
-              <p>${escapeHtml(stripMdBold(rep.hiddenMetaphor || ''))}</p>
+              <h3>1. השפה הסמויה של הבחירות שלך (המשמעות שמעבר לדימויים)</h3>
+              <p>${escapeHtml(stripMdBold(rep.hiddenMetaphor || '')).replace(/\n+/g, '<br>')}</p>
             </div>
             <div class="assoc-section">
-              <h3>2. קריאת שעון העומק: איפה זרמת ואיפה נעצרת?</h3>
-              <p>${escapeHtml(stripMdBold(rep.depthClockReading || ''))}</p>
+              <h3>2. שעון העומק: איפה פעלת על אוטומט ואיפה נדלקה נורה אדומה?</h3>
+              <p>${escapeHtml(stripMdBold(rep.depthClockReading || '')).replace(/\n+/g, '<br>')}</p>
             </div>
             <div class="assoc-section">
-              <h3>3. העמקת הדיסוננס הפנימי</h3>
-              <p>${escapeHtml(stripMdBold(rep.dissonanceDeepening || ''))}</p>
+              <h3>3. הדיסוננסים שכדאי לתת להם תשומת לב</h3>
+              <p>${escapeHtml(rep.dissonanceDeepening || '').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n+/g, '<br>')}</p>
             </div>
             <div class="assoc-section">
-              <h3>4. שלוש מפתחות-תובנה מהתת-מודע</h3>
+              <h3>4. שלוש תובנות פרקטיות מתחת לפני השטח</h3>
               <ul class="assoc-keys">${keysHtml}</ul>
             </div>
             <div class="assoc-section">
-              <h3>5. משפט סיום מכוון</h3>
+              <h3>5. השאלה שמובילה אל שלב ג׳</h3>
               <div class="assoc-closing">
                 <p>${escapeHtml(stripMdBold(rep.closingSentence || ''))}</p>
               </div>
